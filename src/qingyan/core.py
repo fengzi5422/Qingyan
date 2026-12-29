@@ -1,10 +1,19 @@
 import json
+import os
 import re
+import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-VAR = ROOT / "var"
+
+def app_paths():
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS), Path(os.environ["LOCALAPPDATA"]) / "Qingyan"
+    root = Path(__file__).resolve().parents[2]
+    return root, root / "var"
+
+
+ROOT, VAR = app_paths()
 CONFIG = VAR / "settings.json"
 KEYS = {
     "F8": "F8",

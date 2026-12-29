@@ -1,5 +1,9 @@
 # 系统架构
 
+两端共享离线模型及校验来源，运行时互不依赖。无需网络服务。Windows 独立版从 PyInstaller 资源目录加载模型，用户数据写入 LocalAppData。Android 从 APK 的 assets 直接加载相同模型。
+
+## Windows
+
 - `core.py` 放置无系统依赖的长按状态机、目标窗口身份、文本清理和配置持久化。
 - `model.py` 校验上游压缩包，仅解包指定文件。模型目录位于项目的 models 下。
 - `speech.py` 通过 sounddevice 使用设备原生采样率采集单声道，交由 sherpa-onnx 在 CPU 上识别。超过 20 秒时在 15 至 20 秒内寻找低能量位置切段，整段上限 90 秒。
@@ -15,3 +19,11 @@
 3. 松开或触及时间上限后关闭设备，在工作池识别。取消时丢弃本次音频。配置窗口内部触发、试说和录音丢帧时只预览。
 4. 更新面板结果。目标匹配且未按修饰键时，发送 UTF-16 按键对。可选粘贴模式先读回核对剪贴板内容，再尝试 Ctrl+V。系统接收输入事件不代表目标编辑器已显示文字。
 5. 回到就绪。退出时隐藏托盘、释放全局钩子、清理设备并等待工作线程退出。
+
+## Android
+
+- `MainActivity` 负责引导授权、启用输入法、选择输入法、试写和样本自检。自检音频来自模型包。
+- `VoiceIme` 是系统 InputMethodService。只在当前 InputConnection 有效且编辑器允许时调用 commitText。移动光标、切换字段和隐藏键盘会取消本次操作，不读取输入框原文。
+- `VoiceBar` 处理按住、松开、滑出取消与录音反馈。`Session` 以递增编号拒绝已失效的回调，并限制每次提交最多一次。纯 Java 用例位于 android/tests。
+- `VoiceEngine` 在单线程执行器上管理 AudioRecord 和 sherpa-onnx。使用 16 kHz 单声道 PCM16，单段最多 20 秒，先释放麦克风再解码。引擎空闲约两分钟后释放。录音仅存于内存。
+- `tools/` 包含两端构建脚本。`python -m qingyan.release` 从 Git HEAD 导出源码并生成发行文件校验清单。

@@ -9,7 +9,9 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from .core import VAR
+from .model import MODELS
 from .panel import Panel
+from .speech import load_wav
 
 log = logging.getLogger("qingyan")
 
@@ -86,6 +88,13 @@ def run():
             if panel.phase == "failed" or panel.hooks.error:
                 app.exit(1)
             elif panel.phase == "idle" and panel.hooks.ready.is_set():
+                timer.stop()
+                result = panel.engine.decode(*load_wav(MODELS / "test_wavs/zh.wav"))
+                if "早上9点" not in result:
+                    log.error("Offline sample check failed")
+                    app.exit(3)
+                    return
+                log.info("Offline sample check passed")
                 print("OK: Windows hooks, Qt panel and offline engine")
                 app.exit(0)
 

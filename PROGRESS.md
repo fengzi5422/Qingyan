@@ -15,3 +15,11 @@
 - 运行 `setup.cmd --dev`、`启动轻言.cmd --check` 及无控制台 pythonw 自检成功。实机打开并关闭默认 MME 与 WASAPI 设备，未启动现场录音。
 - Windows 桌面回填测试先因前台不属于测试控件而停止。获得焦点后，用模拟长按与官方中文样本跑通识别、浮窗、SendInput 和 Qt 输入框读回比对。脚本位于 `tests/desktop_check.py`。
 - 交付为本地源码、独立运行环境和启动脚本，未安装开机自启。实声与第三方应用验收见 TASKS.md。
+
+## 2026-12-29 · 第四阶段 · Windows 与 Android 0.2.0
+
+- Windows x64 单文件 EXE 已生成。最初模拟的 LOCALAPPDATA 目录未创建，导致自检失败，已修复构建脚本的目录准备过程。在系统 PATH、无 PYTHONPATH、独立用户目录下复测 EXE，Qt、按键钩子与模型样本识别成功。没有 Windows 代码签名证书。
+- Android 发布版完成编译、Lint Vital、签名 v2/v3 校验及 16 KiB 对齐检查。Gradle 首次联网补齐缺失的检查组件后，最终 APK 已离线重建。安装包只声明 RECORD_AUDIO 权限。
+- 专用 Android 12 x86_64 模拟器完成安装和覆盖安装，内置中文 WAV 解码成功。输入法在系统搜索框写入标点并删除一字，静音和取消未误写。实机麦克风录音及 ARM64 端到端尚待验证。测试模拟器已关闭。
+- Python 36 项测试通过，Ruff 检查与格式检查通过，Java Session 用例通过。发布前校验会拒绝本地环境、签名、录音、个人配置等路径并检查 APK 资产与 ABI。
+- 成品位于 dist。GitHub CLI 未登录，仓库无远端，未上传。源码与版本发布流程见 docs/RELEASE.md。

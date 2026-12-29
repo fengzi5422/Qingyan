@@ -1,0 +1,45 @@
+plugins {
+    id "com.android.application" version "8.13.0"
+}
+
+def repo = rootProject.projectDir.parentFile
+def shared = new File(repo, "models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17")
+def speechLib = new File(repo, ".cache/android/sherpa-onnx-2.0.4.aar")
+
+android {
+    namespace "app.qingyan.voice"
+    compileSdk 36
+    defaultConfig {
+        applicationId "app.qingyan.voice"
+        minSdk 26
+        targetSdk 36
+        versionCode 2
+        versionName "0.2.0"
+        ndk { abiFilters "arm64-v8a", "x86_64" }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    androidResources { noCompress += ["onnx", "wav"] }
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir("offline"))
+    packaging {
+        jniLibs.excludes += ["**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so"]
+    }
+}
+
+tasks.register("offlineAssets", Sync) {
+    from(shared) { include "model.int8.onnx", "tokens.txt", "LICENSE", "test_wavs/zh.wav" }
+    from(new File(repo,"THIRD_PARTY.md"))
+    into layout.buildDirectory.dir("offline")
+    doFirst {
+        if (!speechLib.isFile() || !new File(shared,"model.int8.onnx").isFile())
+            throw new GradleException("Run tools/build_android.py to prepare verified files.")
+    }
+}
+preBuild.dependsOn("offlineAssets")
+dependencies {
+    implementation files(speechLib)
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:2.2.0"
+    implementation "org.jetbrains:annotations:23.0.0"
+}

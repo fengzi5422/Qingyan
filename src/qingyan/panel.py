@@ -207,6 +207,7 @@ class Panel(QWidget):
         layout.addWidget(recent, 1)
         footer = QHBoxLayout()
         self.info = label("SenseVoice  ·  CPU 离线识别  ·  不保存录音")
+        self.info.setToolTip("SenseVoiceSmall · 阿里巴巴 FunAudioLLM / FunASR · sherpa-onnx INT8")
         footer.addWidget(self.info)
         footer.addStretch()
         self.exit_button = button("退出轻言")
@@ -400,7 +401,7 @@ class Panel(QWidget):
             return
         if isinstance(data, Exception):
             if kind == "model":
-                self._state("failed", "加载失败", "离线模型不可用", "请运行 setup.cmd 后重试")
+                self._state("failed", "加载失败", "离线模型不可用", "请重新下载完整应用或修复模型")
                 self.pause_button.setText("重试加载")
             else:
                 self.idle("请检查麦克风和录音权限" if kind == "open" else "识别失败，请重试")

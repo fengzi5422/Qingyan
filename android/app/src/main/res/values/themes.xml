@@ -1,0 +1,10 @@
+<resources>
+    <style name="Qingyan" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F1F5F4</item>
+        <item name="android:colorAccent">#096B59</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#F1F5F4</item>
+        <item name="android:navigationBarColor">#103736</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

@@ -2,7 +2,13 @@
 
 ## 当前交付
 
-Windows 首版已完成。项目名为轻言，入口是根目录的 `启动轻言.cmd`，本机 D 盘工作区已准备好环境和离线模型。无需后台服务器、账号或密钥。先读 [README](README.md) 和 [PROGRESS](PROGRESS.md)。
+当前版本 0.2.0。Windows 和 Android 均已打包到 `dist/`。普通用户直接取 EXE 或 APK。开发时 Windows 入口仍为根目录的 `启动轻言.cmd`。先读 [README](README.md) 和 [PROGRESS](PROGRESS.md)。
+
+### 发布交接
+
+构建和导出详见 [docs/RELEASE.md](docs/RELEASE.md)。本机 D 盘已有 Python 3.12、项目 .venv、JDK 21、SDK 36、Gradle 8.13 及模型。Android 源码在 android/app，两个平台的构建工具在 tools。后续覆盖安装必须复用本机 `.signing` 中的密钥与密码文件，建议加密离线备份，绝不能加入源码或共享压缩包。导出 ZIP 不含私钥。
+
+GitHub 当前未配置远端和登录。已提供本地检查与发布流程，远端工作流尚未实际运行。下一步优先用 Android 真机验收连续听写、焦点切换和语音识别准确度。
 
 ## 恢复开发
 
@@ -14,8 +20,9 @@ $env:PYTHONUTF8 = "1"
 $env:TEMP = "$PWD\.cache\temp"
 $env:TMP = $env:TEMP
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\ruff.exe check src tests
-.\.venv\Scripts\ruff.exe format --check src tests
+.\.venv\Scripts\ruff.exe check src tests tools
+.\.venv\Scripts\ruff.exe format --check src tests tools
+.\.venv\Scripts\python.exe tools\build_android.py --test-only
 & '.\启动轻言.cmd' --check
 git status --short --branch
 ```
@@ -30,4 +37,4 @@ git status --short --branch
 
 ## 已知边界
 
-尚未对本人实声、物理按键持续按压、多种第三方输入框逐一验收。当前没有实时逐字上屏。浏览器内部焦点、系统权限、输入法和目标应用对模拟输入的处理都会影响回填。设备热插拔后建议重新启动。
+尚未对本人实声、物理按键持续按压、多种第三方输入框逐一验收。当前没有实时逐字上屏。浏览器内部焦点、系统权限、输入法和目标应用对模拟输入的处理都会影响回填。设备热插拔后建议重新启动。Android 模拟器的音频已禁用，实际声音测试不可由样本自检代替。

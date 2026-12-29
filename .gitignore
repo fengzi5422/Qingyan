@@ -10,3 +10,17 @@ build/
 dist/
 *.wav
 *.log
+.gradle/
+.idea/
+local.properties
+.signing/
+*.jks
+*.keystore
+*.p12
+*.apk
+*.aab
+*.aar
+*.idsig
+*.env
+*.pem
+*.key

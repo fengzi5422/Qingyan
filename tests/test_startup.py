@@ -23,3 +23,20 @@ def test_second_launch_signals_first_instead_of_adding_hooks():
         assert signals == [1]
     finally:
         server.close()
+
+
+def test_frozen_resources_and_user_settings_have_separate_roots(monkeypatch, tmp_path):
+    from qingyan import core
+
+    bundle = tmp_path / "unpacked"
+    user = tmp_path / "用户数据"
+    monkeypatch.setattr(sys, "_MEIPASS", str(bundle), raising=False)
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setenv("LOCALAPPDATA", str(user))
+    assert core.app_paths() == (bundle, user / "Qingyan")
+
+
+def test_source_paths_keep_existing_preferences():
+    from qingyan import core
+
+    assert core.app_paths() == (core.ROOT, core.ROOT / "var")

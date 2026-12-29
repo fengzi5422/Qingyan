@@ -1,0 +1,35 @@
+package app.qingyan.voice;
+
+public final class PolicyTest {
+    public static void main(String[] args) {
+        Session s = new Session();
+        long token = s.start();
+        assert token > 0;
+        assert s.start() == -1;
+        assert !s.finish(token, 90, false);
+        assert !s.valid(token);
+        token = s.start();
+        assert !s.finish(token, 1000, true);
+        assert !s.valid(token);
+        token = s.start();
+        assert s.finish(token, 1000, false);
+        assert s.valid(token);
+        s.cancel(); // changed field or hidden keyboard
+        assert !s.valid(token);
+        long next = s.start();
+        assert !s.finish(token, 600, false);
+        assert s.valid(next);
+        assert s.finish(next, 400, false);
+        assert s.consume(next);
+        assert !s.consume(next);
+        assert Session.sensitive(0x81) && Session.sensitive(0x91);
+        assert Session.sensitive(0xe1) && Session.sensitive(0x12);
+        assert Session.sensitive(0) && !Session.sensitive(0x20001);
+        assert Session.clean("<|zh|>  你好\n世界  ").equals("你好 世界");
+        assert !Session.voiced(new short[16000],16000);
+        short[] speech = new short[4000];
+        for (int i=0;i<speech.length;i++) speech[i]=(short)(i%2==0?600:-600);
+        assert Session.voiced(speech,4000);
+        System.out.println("PASS: holds, cancellation, editor changes, passwords, silence and cleanup");
+    }
+}
