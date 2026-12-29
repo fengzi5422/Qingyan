@@ -39,3 +39,28 @@ def test_recognize_official_samples():
     assert "时间早上9点至下午5点" in zh
     assert "tribal chieftain" in en.lower() and "50" in en
     assert engine.decode(np.zeros(32000, dtype=np.float32), 16000) == ""
+    audio, rate = load_wav(MODELS / "test_wavs/zh.wav")
+    for native_rate in [44100, 48000]:
+        mic = np.interp(np.arange(0, len(audio), rate / native_rate), np.arange(len(audio)), audio)
+        assert "早上9点" in engine.decode(mic, native_rate)
+
+
+def test_device_error_does_not_retain_audio():
+    from qingyan.speech import Recorder
+
+    class DisconnectedDevice:
+        closed = False
+
+        def stop(self):
+            raise OSError("lost device")
+
+        def close(self):
+            self.closed = True
+
+    recorder = Recorder()
+    recorder.stream = device = DisconnectedDevice()
+    recorder.samples = [np.ones(1024, dtype=np.float32)]
+    with pytest.raises(OSError):
+        recorder.stop()
+    assert device.closed and recorder.stream is None
+    assert not recorder.samples

@@ -86,3 +86,17 @@ def test_manual_and_lost_focus_do_not_touch_clipboard_or_type():
     assert "预览" in deliver("测试", "manual", target, lambda: target, copies.append)
     assert "复制" in deliver("测试", "paste", target, lambda: None, copies.append)
     assert not copies
+
+
+def test_clipboard_busy_never_pastes_previous_contents(monkeypatch):
+    from qingyan import win
+
+    target = Target(11, 12, 1)
+    packets = []
+    monkeypatch.setattr(win, "modified", lambda: False)
+    monkeypatch.setattr(win, "dispatch", packets.append)
+    message = win.deliver("本次转写", "paste", target, lambda: target, lambda value: False)
+    assert not packets
+    assert "剪贴板" in message
+    win.deliver("本次转写", "paste", target, lambda: target, lambda value: True)
+    assert len(packets) == 1

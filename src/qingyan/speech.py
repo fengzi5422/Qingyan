@@ -138,9 +138,11 @@ class Recorder:
         if stream is None:
             return np.empty(0, dtype=np.float32), 16000
         try:
-            stream.stop()
+            try:
+                stream.stop()
+            finally:
+                stream.close()
         finally:
-            stream.close()
-        frames, self.samples = self.samples, []
-        self.level = 0.0
+            frames, self.samples = self.samples, []
+            self.level = 0.0
         return np.concatenate(frames) if frames else np.empty(0, dtype=np.float32), self.rate

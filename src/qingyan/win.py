@@ -155,7 +155,8 @@ def deliver(text, mode, target, current, copy):
     if not may_write(target, current()) or modified():
         return "焦点已变化或不可输入，请复制"
     if mode == "paste":
-        copy(text)
+        if not copy(text):
+            return "剪贴板写入失败，请手动复制"
         events = paste_events()
     else:
         events = unicode_events(text)
