@@ -2,16 +2,16 @@
 
 把光标放进输入框，按住说话，松开输入。**两个发布包均内置 SenseVoiceSmall 模型**，无需账号、API 密钥或二次下载。语音在本机 CPU 上识别，不保存录音，不会自动按回车发送消息。
 
-## 选择安装包
+## 下载安装
 
-本地构建后在 `dist/` 取文件。发布到 GitHub 后，从仓库的 Releases 附件下载对应文件即可。源码压缩包供开发使用。
+[**下载 Windows EXE**](https://github.com/fengzi5422/Qingyan/releases/download/v0.2.0/Qingyan-0.2.0-windows-x64.exe)　·　[**下载 Android APK**](https://github.com/fengzi5422/Qingyan/releases/download/v0.2.0/Qingyan-0.2.0-android.apk)　·　[全部版本](https://github.com/fengzi5422/Qingyan/releases)
 
 | 平台 | 版本 0.2.0 | 使用方式 |
 | --- | --- | --- |
 | Windows 10/11 x64 | `Qingyan-0.2.0-windows-x64.exe`，约 219 MiB | 单文件，双击启动，无需 Python。 |
 | Android 8.0 及以上，arm64-v8a 或 x86_64 | `Qingyan-0.2.0-android.apk`，约 289 MiB | 安装后打开「轻言」，按屏幕引导完成设置。 |
 
-APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系统可能提示未知发布者。请从可信来源获取文件，并使用 `SHA256SUMS.txt` 对照校验值。
+APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系统可能提示未知发布者。请从可信来源获取文件，并使用 [SHA-256 校验清单](https://github.com/fengzi5422/Qingyan/releases/download/v0.2.0/SHA256SUMS.txt) 对照校验值。
 
 ## Android 手机
 

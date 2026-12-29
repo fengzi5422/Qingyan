@@ -23,3 +23,9 @@
 - 专用 Android 12 x86_64 模拟器完成安装和覆盖安装，内置中文 WAV 解码成功。输入法在系统搜索框写入标点并删除一字，静音和取消未误写。实机麦克风录音及 ARM64 端到端尚待验证。测试模拟器已关闭。
 - Python 36 项测试通过，Ruff 检查与格式检查通过，Java Session 用例通过。发布前校验会拒绝本地环境、签名、录音、个人配置等路径并检查 APK 资产与 ABI。
 - 成品位于 dist。GitHub CLI 未登录，仓库无远端，未上传。源码与版本发布流程见 docs/RELEASE.md。
+
+## 2026-12-29 · 第五阶段 · GitHub 首次发布
+
+- 公开仓库为 [fengzi5422/Qingyan](https://github.com/fengzi5422/Qingyan)，默认分支为 main。公开历史使用 GitHub 隐私邮箱，四次提交的文件树与原版一一对应。首次发布工作区的 github-main 跟踪 origin/main，原始 main 和标签仅保存在本机。
+- [v0.2.0](https://github.com/fengzi5422/Qingyan/releases/tag/v0.2.0) 已作为最新正式版发布。Windows EXE、Android APK、源码 ZIP 和 SHA256SUMS.txt 四个附件的大小和 SHA-256 均与本地一致。匿名请求全部返回 HTTP 206，内容比对通过。
+- 本地 Python 36 项测试、Ruff 检查和格式检查、Java Session 用例、APK v2/v3 签名及 16 KiB 对齐检查均通过。[首轮 GitHub Actions](https://github.com/fengzi5422/Qingyan/actions/runs/52543114806) 成功。Windows EXE 仍未签名，Android 真人语音及 ARM64 真机验收待完成。

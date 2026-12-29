@@ -2,13 +2,15 @@
 
 ## 当前交付
 
-当前版本 0.2.0。Windows 和 Android 均已打包到 `dist/`。普通用户直接取 EXE 或 APK。开发时 Windows 入口仍为根目录的 `启动轻言.cmd`。先读 [README](README.md) 和 [PROGRESS](PROGRESS.md)。
+当前版本 0.2.0。Windows 和 Android 已在 [GitHub Releases](https://github.com/fengzi5422/Qingyan/releases/tag/v0.2.0) 发布，首次构建工作区的 `dist/` 保留已核验的原件。普通用户直接取 EXE 或 APK。开发时 Windows 入口仍为根目录的 `启动轻言.cmd`。先读 [README](README.md) 和 [PROGRESS](PROGRESS.md)。
 
 ### 发布交接
 
 构建和导出详见 [docs/RELEASE.md](docs/RELEASE.md)。本机 D 盘已有 Python 3.12、项目 .venv、JDK 21、SDK 36、Gradle 8.13 及模型。Android 源码在 android/app，两个平台的构建工具在 tools。后续覆盖安装必须复用本机 `.signing` 中的密钥与密码文件，建议加密离线备份，绝不能加入源码或共享压缩包。导出 ZIP 不含私钥。
 
-GitHub 当前未配置远端和登录。已提供本地检查与发布流程，远端工作流尚未实际运行。下一步优先用 Android 真机验收连续听写、焦点切换和语音识别准确度。
+公开仓库为 [fengzi5422/Qingyan](https://github.com/fengzi5422/Qingyan)，首次推送的 [GitHub Actions 检查](https://github.com/fengzi5422/Qingyan/actions/runs/52543114806) 已通过。后续优先用 Android 真机验收连续听写、焦点切换和语音识别准确度。
+
+本机请在 `github-main` 继续开发，使用 `git push origin HEAD:main` 推送。原始 `main` 和本地标签保留了私人提交身份，禁止直接推送。公开的四次提交逐次核过文件树，代码一致。公开版 v0.2.0 对应 `7b6f84c`，在首次发布的本地环境可用 `refs/published/v0.2.0` 查询。新克隆的项目使用远端标准分支 `main`。
 
 ## 恢复开发
 

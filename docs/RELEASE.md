@@ -52,12 +52,25 @@ Get-FileHash dist\*.exe,dist\*.apk,dist\*.zip -Algorithm SHA256
 
 ## 发布到 GitHub
 
-使用 GitHub CLI 登录后，核对 `git remote -v` 和 `gh auth status`。首次建仓可使用下方示例，默认可见性为私有。已有远端时只需推送到已核对的仓库。发布前先检查个人信息、所选可见性和[第三方声明](../THIRD_PARTY.md)。以下命令会向远端发送内容。
+仓库为 [fengzi5422/Qingyan](https://github.com/fengzi5422/Qingyan)，默认分支为 `main`。发布前核对 `git remote -v`、`git status -sb` 和 `gh auth status`。请先检查版本号、提交身份、工作流结果、[第三方声明](../THIRD_PARTY.md) 和四个附件的校验值。
+
+首次发布使用的工作区保留了两份历史。本地 `github-main` 跟踪 `origin/main`。本地原始 `main` 和 `v0.2.0` 含有个人邮箱，不应上传。公开版本与本地原始版本的文件树完全相同。请勿在这个工作区执行 `git push --all`、`git push --tags` 或镜像推送。新克隆的仓库直接使用公开的 `main` 分支。
+
+下例用于后续新版本。仅在需要对外发布时执行，运行前用本次实际版本替换占位符，先完成构建和导出，更新首页链接及发布说明。已发布的标签请保留原样。
 
 ```powershell
-gh repo create Qingyan --private --source . --remote origin --push
-git push origin v0.2.0
-gh release create v0.2.0 --verify-tag --draft --title "轻言 0.2.0" --notes-file docs/RELEASE_NOTES.md dist/Qingyan-0.2.0-windows-x64.exe dist/Qingyan-0.2.0-android.apk dist/Qingyan-0.2.0-source.zip dist/SHA256SUMS.txt
+$version = '<新版本号>'
+$repo = 'fengzi5422/Qingyan'
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw '请先填写版本号' }
+git fetch origin main
+if ($LASTEXITCODE) { throw '无法获取公开分支' }
+git merge-base --is-ancestor origin/main HEAD
+if ($LASTEXITCODE) { throw '请从最新公开分支发布' }
+git tag -a "v$version" -m "轻言 $version"
+if ($LASTEXITCODE) { throw '请检查标签' }
+git push --atomic origin HEAD:refs/heads/main "refs/tags/v$version"
+if ($LASTEXITCODE) { throw '请检查推送结果' }
+gh release create "v$version" --repo $repo --verify-tag --draft --title "轻言 $version" --notes-file docs/RELEASE_NOTES.md "dist/Qingyan-$version-windows-x64.exe" "dist/Qingyan-$version-android.apk" "dist/Qingyan-$version-source.zip" dist/SHA256SUMS.txt
 ```
 
-命令适用于保留本地标签的原 Git 仓库。下载 ZIP 后自行建仓时须先提交源码并在正确提交上创建版本标签。草稿核对通过后在 GitHub 发布。仓库内的工作流只运行源码检查，不接收签名文件，也不会自动上传安装包。
+核对草稿的附件名称、大小和 GitHub 返回的 SHA-256，确认下载地址与 README 一致后再发布。用未登录的请求验证 APK、EXE 是否可下载。仓库内的工作流只运行源码检查，不接收签名文件，也不会自动上传安装包。
