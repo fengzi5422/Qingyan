@@ -1,0 +1,41 @@
+import numpy as np
+import pytest
+
+from qingyan.model import MODELS, install
+from qingyan.speech import Engine, load_wav, segments, voiced
+
+
+def test_quiet_or_too_short_audio_ignored():
+    assert not voiced(np.zeros(16000, dtype=np.float32), 16000)
+    assert not voiced(np.ones(800, dtype=np.float32), 16000)
+    assert voiced(np.sin(np.arange(24000) * 0.1) * 0.1, 48000)
+
+
+def test_long_audio_cut_at_silence_without_dropping_samples():
+    samples = np.ones(35000, dtype=np.float32)
+    samples[16000:16500] = 0
+    parts = list(segments(samples, 1000))
+    assert 16000 <= len(parts[0]) <= 16500
+    assert max(map(len, parts)) <= 20000
+    np.testing.assert_array_equal(np.concatenate(parts), samples)
+
+
+def test_corrupt_download_does_not_install(tmp_path):
+    archive = tmp_path / "bad.tar.bz2"
+    archive.write_bytes(b"broken")
+    with pytest.raises(ValueError, match="SHA256"):
+        install(archive, tmp_path / "dest")
+    assert not (tmp_path / "dest" / "model.int8.onnx").exists()
+
+
+@pytest.mark.model
+def test_recognize_official_samples():
+    if not (MODELS / "model.int8.onnx").exists():
+        pytest.skip("run setup.cmd to install model")
+    engine = Engine("auto")
+    zh = engine.decode(*load_wav(MODELS / "test_wavs/zh.wav"))
+    en = engine.decode(*load_wav(MODELS / "test_wavs/en.wav"))
+    print(zh, en)
+    assert "时间早上9点至下午5点" in zh
+    assert "tribal chieftain" in en.lower() and "50" in en
+    assert engine.decode(np.zeros(32000, dtype=np.float32), 16000) == ""
