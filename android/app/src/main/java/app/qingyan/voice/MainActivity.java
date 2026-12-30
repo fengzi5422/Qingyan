@@ -48,7 +48,7 @@ public final class MainActivity extends Activity implements VoiceBar.Host {
         logo.setImageResource(R.drawable.mark);
         header.addView(logo,size(dp(this,40),dp(this,40)));
         header.addView(text(this,"  轻言",24,TEXT,true),new LinearLayout.LayoutParams(0,-2,1));
-        header.addView(text(this,"●  离线语音输入",13,GREEN,true));
+        header.addView(button(this,"模型中心  ›",()->startActivity(new Intent(this,ModelActivity.class))));
         add(header,0);
         add(text(this,"按住说话，松手输入",24,TEXT,true),24);
         add(text(this,"在下方试说，或用内置样本体验离线识别。",14,MUTED,false),5);

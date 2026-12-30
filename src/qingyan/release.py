@@ -7,7 +7,7 @@ from zipfile import ZipFile
 from .core import ROOT
 from .model import digest
 
-SLUG = "Qingyan-0.2.0"
+SLUG = "Qingyan-0.4.0"
 
 
 def check_source(paths):

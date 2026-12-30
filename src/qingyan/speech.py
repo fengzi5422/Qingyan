@@ -42,14 +42,15 @@ def segments(samples, rate):
 
 
 class Engine:
-    def __init__(self, language):
+    def __init__(self, language, verified_folder=None):
         import sherpa_onnx
 
-        model = MODELS / "model.int8.onnx"
-        tokens = MODELS / "tokens.txt"
+        folder = verified_folder or MODELS
+        model = folder / "model.int8.onnx"
+        tokens = folder / "tokens.txt"
         if not model.is_file() or not tokens.is_file():
             raise FileNotFoundError("需要先运行 setup.cmd 安装模型")
-        if (
+        if verified_folder is None and (
             digest(model) != "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"
             or digest(tokens) != "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
         ):

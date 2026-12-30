@@ -29,7 +29,7 @@ def main():
     icon = work / "qingyan.ico"
     if not mark().pixmap(96, 96).save(str(icon), "ICO"):
         raise RuntimeError("icon export failed")
-    name = "Qingyan-0.2.0-windows-x64"
+    name = "Qingyan-0.4.0-windows-x64"
     lib = Path(sysconfig.get_path("purelib"))
     args = [
         sys.executable,
@@ -63,6 +63,8 @@ def main():
         f"{lib}/_sounddevice_data/portaudio-binaries/libportaudio64bit.dll;_sounddevice_data/portaudio-binaries",
         "--add-data",
         f"{ROOT}/THIRD_PARTY.md;.",
+        "--add-data",
+        f"{ROOT}/updates/verify.der;updates",
     ]
     for f in ["model.int8.onnx", "tokens.txt", "LICENSE", "README.md", "test_wavs/zh.wav"]:
         args += ["--add-data", f"{MODELS / f};models/{NAME}/{Path(f).parent.as_posix()}"]
@@ -72,6 +74,7 @@ def main():
         "shiboken6",
         "sounddevice",
         "cffi",
+        "cryptography",
         "sherpa-onnx",
         "sherpa-onnx-core",
     ):

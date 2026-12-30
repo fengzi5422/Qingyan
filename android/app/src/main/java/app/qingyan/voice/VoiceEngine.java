@@ -11,6 +11,9 @@ import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig;
 import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig;
 import com.k2fsa.sherpa.onnx.OfflineStream;
 import java.io.DataInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.util.function.Consumer;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -37,19 +40,77 @@ final class VoiceEngine {
         void result(long token, String text, String error);
     }
 
-    private static OfflineRecognizer load(AssetManager assets) {
-        if (model != null) return model;
+    private static OfflineRecognizer create(AssetManager assets, File folder) {
+        String prefix=folder==null?"":folder.getAbsolutePath()+File.separator;
         OfflineRecognizerConfig config = new OfflineRecognizerConfig();
         OfflineSenseVoiceModelConfig sense = new OfflineSenseVoiceModelConfig();
-        sense.setModel("model.int8.onnx");
+        sense.setModel(prefix+"model.int8.onnx");
         sense.setLanguage("auto");
         sense.setUseInverseTextNormalization(true);
         config.getModelConfig().setSenseVoice(sense);
-        config.getModelConfig().setTokens("tokens.txt");
+        config.getModelConfig().setTokens(prefix+"tokens.txt");
         config.getModelConfig().setNumThreads(3);
         config.getModelConfig().setDebug(false);
-        model = new OfflineRecognizer(assets, config);
+        return new OfflineRecognizer(folder==null?assets:null, config);
+    }
+
+    private static OfflineRecognizer load(AssetManager assets) {
+        if (model!=null) return model;
+        String id=Models.active();
+        if (!"builtin".equals(id)) {
+            try {
+                if (Models.state.contains("loading")) throw new IOException();
+                File folder=Models.store().verify(id);
+                if (!Models.state.edit().putString("loading",id).commit()) throw new IOException();
+                model=create(assets,folder);
+                Models.state.edit().remove("loading").apply();
+            } catch (Exception | LinkageError e) {
+                Models.state.edit().putString("active","builtin").remove("loading").apply();
+                UI.post(()->android.widget.Toast.makeText(Models.app,"外部模型不可用，已回退到内置模型",
+                        android.widget.Toast.LENGTH_LONG).show());
+            }
+        }
+        if (model==null) model=create(assets,null);
         return model;
+    }
+
+    static void switchTo(String id,Consumer<Boolean> done) {
+        WORK.execute(()->{
+            OfflineRecognizer candidate=null;
+            boolean ok=false;
+            try {
+                AssetManager assets=Models.app.getAssets();
+                File folder="builtin".equals(id)?null:Models.store().verify(id);
+                if (model!=null) { model.release(); model=null; }
+                candidate=create(assets,folder);
+                short[] pcm=new short[RATE*LIMIT];
+                int n=sample(assets,pcm);
+                if (decode(candidate,pcm,n).isEmpty()) throw new IOException();
+                Models.select(id);
+                model=candidate;
+                ok=true;
+            } catch(Exception | LinkageError e) {
+                if(candidate!=null) candidate.release();
+            } finally {
+                boolean success=ok;
+                UI.post(()->done.accept(success));
+                later();
+            }
+        });
+    }
+
+    private static String decode(OfflineRecognizer recognizer,short[] pcm,int n) {
+        float[] samples=new float[n];
+        for(int i=0;i<n;i++) samples[i]=pcm[i]/32768f;
+        OfflineStream stream=recognizer.createStream();
+        try {
+            stream.acceptWaveform(samples,RATE);
+            recognizer.decode(stream);
+            return Session.clean(recognizer.getResult(stream).getText());
+        } finally {
+            stream.release();
+            Arrays.fill(samples,0);
+        }
     }
 
     private static void later() {
@@ -131,19 +192,10 @@ final class VoiceEngine {
                     UI.post(() -> listener.result(token, "", "没听清，请再试一次"));
                     return;
                 }
-                float[] floats = new float[n];
-                for (int i=0; i<n; i++) floats[i] = pcm[i] / 32768f;
                 OfflineRecognizer engine = load(assets);
                 if (!session.valid(token)) return;
-                OfflineStream stream = engine.createStream();
-                try {
-                    stream.acceptWaveform(floats, RATE);
-                    engine.decode(stream);
-                    String text = Session.clean(engine.getResult(stream).getText());
-                    UI.post(() -> listener.result(token, text, text.isEmpty() ? "请靠近麦克风重试" : ""));
-                } finally {
-                    stream.release();
-                }
+                String text=decode(engine,pcm,n);
+                UI.post(() -> listener.result(token, text, text.isEmpty() ? "请靠近麦克风重试" : ""));
             } catch (Exception | LinkageError e) {
                 String message = captured ? "模型未能运行，请重新打开轻言" : "请检查麦克风权限或设备占用";
                 UI.post(() -> listener.result(token, "", message));

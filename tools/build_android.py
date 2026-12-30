@@ -16,7 +16,7 @@ ANDROID = ROOT / "android"
 CACHE = ROOT / ".cache/android"
 AAR = "sherpa-onnx-2.0.4.aar"
 SHA = "1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc"
-DEST = ROOT / "dist/Qingyan-0.3.0-android.apk"
+DEST = ROOT / "dist/Qingyan-0.4.0-android.apk"
 
 
 def checked(*args, **kwargs):
@@ -61,8 +61,11 @@ def tests():
         ANDROID / "app/src/main/java/app/qingyan/voice/Session.java",
         ANDROID / "app/src/main/java/app/qingyan/voice/BallPolicy.java",
         ANDROID / "tests/PolicyTest.java",
+        ANDROID / "app/src/main/java/app/qingyan/voice/PackStore.java",
+        ANDROID / "tests/PackTest.java",
     )
     checked("java", "-ea", "-cp", CACHE, "app.qingyan.voice.PolicyTest")
+    checked("java", "-ea", "-cp", CACHE, "app.qingyan.voice.PackTest")
 
 
 def sign(unsigned, sdk):

@@ -23,8 +23,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .center import Center
 from .core import CONFIG, KEYS, LANGS, MODES, Settings
-from .speech import LIMIT, Engine, Recorder, microphones
+from .model import MODELS
+from .packs import Store
+from .speech import LIMIT, Engine, Recorder, load_wav, microphones
 from .widgets import STYLE, Choice, Overlay, Wave, mark
 from .win import Hotkeys, deliver
 
@@ -68,6 +71,7 @@ class Panel(QWidget):
     def __init__(self, config_path=CONFIG, recorder=None):
         super().__init__()
         self.config_path = config_path
+        self.store = Store(config_path.parent / "models")
         self.settings = Settings.load(config_path)
         self.recorder = recorder or Recorder()
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="speech")
@@ -210,6 +214,9 @@ class Panel(QWidget):
         self.info.setToolTip("SenseVoiceSmall · 阿里巴巴 FunAudioLLM / FunASR · sherpa-onnx INT8")
         footer.addWidget(self.info)
         footer.addStretch()
+        self.center_button = button("模型中心")
+        self.center_button.clicked.connect(self.models)
+        footer.addWidget(self.center_button)
         self.exit_button = button("退出轻言")
         self.exit_button.clicked.connect(QApplication.quit)
         footer.addWidget(self.exit_button)
@@ -292,12 +299,38 @@ class Panel(QWidget):
         self.tray.setToolTip(f"轻言 · {title}")
         idle = phase == "idle"
         self.form.setEnabled(idle or phase == "failed")
+        self.center_button.setEnabled(idle or phase == "failed")
         self.try_button.setEnabled(idle or (self.preview and phase in ("recording", "opening")))
         self.hooks.configure(self.settings, idle and not self.paused and not self.exiting)
 
     def load_engine(self):
         self._state("loading", "准备中", "正在加载模型", "在本机初始化语音识别")
-        self._submit("model", Engine, self.settings.language)
+        self._submit("model", self.store.load, lambda path: Engine(self.settings.language, path))
+
+    def models(self):
+        if self.phase not in ("idle", "failed"):
+            return
+        previous = self.phase
+        self._state("managing", "模型中心", "正在管理模型", "关闭模型中心后恢复快捷键")
+        dialog = Center(self, self.store)
+        dialog.exec()
+        dialog.pool.shutdown(wait=True)
+        name = dialog.choice
+        dialog.deleteLater()
+        if name is not None and name != self.store.active():
+
+            def probe(path):
+                engine = Engine(self.settings.language, path)
+                if not engine.decode(*load_wav(MODELS / "test_wavs/zh.wav")):
+                    raise ValueError("样本自检失败")
+                return engine
+
+            self._state("loading", "自检", "正在试用所选模型", "使用内置音频，不会打开麦克风")
+            self._submit("switch", self.store.activate, name, probe)
+        elif previous == "failed":
+            self.load_engine()
+        else:
+            self.idle()
 
     def idle(self, message=""):
         self.preview = False
@@ -400,14 +433,17 @@ class Panel(QWidget):
         if self.exiting:
             return
         if isinstance(data, Exception):
-            if kind == "model":
+            if kind == "switch" and self.engine is not None:
+                self.idle("模型切换失败，已保留原模型")
+            elif kind in ("model", "switch"):
                 self._state("failed", "加载失败", "离线模型不可用", "请重新下载完整应用或修复模型")
                 self.pause_button.setText("重试加载")
             else:
                 self.idle("请检查麦克风和录音权限" if kind == "open" else "识别失败，请重试")
             return
-        if kind == "model":
+        if kind in ("model", "switch"):
             self.engine = data
+            self.info.setText(Center.label(self.store.active()) + "  ·  CPU 离线识别")
             self.pause_button.setText("恢复快捷键" if self.paused else "暂停快捷键")
             self.idle()
         elif kind == "open":
