@@ -1,5 +1,11 @@
 # 项目进度
 
+## 2026-12-30 · 第十阶段 · 模型对比
+
+- 同机完成 3 个引擎各 155 条自然录音、60 条合成扰动和 20 条非语音对照。[分组结果与复现](docs/ASR-EVAL.md)。
+- 综合自然语音、噪声和误写情况，选择 Qwen3-ASR 0.6B INT8 做可选增强模型。内置 SenseVoice 保持默认。测试未使用个人录音或云端账户。
+- 计分单测、完整工作区 50 项 Python 测试、Java 会话与模型测试、Ruff 和差异检查通过。
+
 ## 2026-12-30 · 第九阶段 · GitHub 0.5.0 正式发布
 
 - [v0.5.0](https://github.com/fengzi5422/Qingyan/releases/tag/v0.5.0) 对应公开提交 `85cb6fa`。已推送公开 main 和本次标签，未推送本机旧标签或旧分支。[自动检查一](https://github.com/fengzi5422/Qingyan/actions/runs/52702238222) 与 [自动检查二](https://github.com/fengzi5422/Qingyan/actions/runs/52702238499) 均通过。
