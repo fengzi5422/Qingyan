@@ -1,5 +1,7 @@
 # 交接
 
+本地新增 Android 13+ 悬浮输入，调试版验收见 [安卓测试](docs/ANDROID_TEST.md)。不要发布调试 APK。后续做模型管理及更新。
+
 ## 当前交付
 
 当前版本 0.2.0。Windows 和 Android 已在 [GitHub Releases](https://github.com/fengzi5422/Qingyan/releases/tag/v0.2.0) 发布，首次构建工作区的 `dist/` 保留已核验的原件。普通用户直接取 EXE 或 APK。开发时 Windows 入口仍为根目录的 `启动轻言.cmd`。先读 [README](README.md) 和 [PROGRESS](PROGRESS.md)。

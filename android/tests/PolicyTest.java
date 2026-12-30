@@ -2,6 +2,36 @@ package app.qingyan.voice;
 
 public final class PolicyTest {
     public static void main(String[] args) {
+        BallPolicy b = new BallPolicy();
+        assert !b.ready();
+        b.editor(true,0x81);
+        assert !b.ready();
+        b.editor(true,1);
+        assert b.ready();
+        long press=b.session.start();
+        assert !b.session.finish(press,50,false);
+        assert !b.deliver(press,true);
+        press=b.session.start();
+        assert !b.session.finish(press,400,true);
+        assert !b.deliver(press,true);
+        press=b.session.start();
+        b.session.finish(press,400,false);
+        b.editor(true,1); // other field, same input type
+        assert !b.deliver(press,true);
+        press=b.session.start();
+        b.moved();
+        assert !b.session.valid(press);
+        press=b.session.start();
+        b.editor(false,0); // lock, shutdown or binder loss
+        assert !b.session.recording(press) && !b.deliver(press,true);
+        b.editor(true,1);
+        press=b.session.start();
+        b.session.finish(press,400,false);
+        assert !b.deliver(press,false);
+        assert !b.deliver(press,true);
+        press=b.session.start();
+        b.session.finish(press,400,false);
+        assert b.deliver(press,true) && !b.deliver(press,true);
         Session s = new Session();
         long token = s.start();
         assert token > 0;

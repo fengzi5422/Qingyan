@@ -123,6 +123,7 @@ final class VoiceEngine {
             try {
                 int n = demo ? sample(assets, pcm) : capture(session, token, pcm, listener);
                 if (!session.valid(token)) return;
+                if (!demo && InputFixture.USE_SAMPLE && n >= RATE/3) n = sample(assets, pcm);
                 captured = true;
                 session.finish(token, n/16, false);
                 UI.post(() -> listener.decoding(token));

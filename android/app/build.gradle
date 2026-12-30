@@ -9,12 +9,13 @@ def speechLib = new File(repo, ".cache/android/sherpa-onnx-2.0.4.aar")
 android {
     namespace "app.qingyan.voice"
     compileSdk 36
+    buildTypes { debug { applicationIdSuffix ".sample" } }
     defaultConfig {
         applicationId "app.qingyan.voice"
         minSdk 26
         targetSdk 36
-        versionCode 2
-        versionName "0.2.0"
+        versionCode 3
+        versionName "0.3.0"
         ndk { abiFilters "arm64-v8a", "x86_64" }
     }
     compileOptions {

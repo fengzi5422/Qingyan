@@ -1,0 +1,3 @@
+<resources>
+    <bool name="ball_supported">true</bool>
+</resources>
