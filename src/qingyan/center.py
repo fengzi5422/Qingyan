@@ -6,9 +6,18 @@ from pathlib import Path
 from threading import Event
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog, QLabel, QPushButton, QVBoxLayout
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QVBoxLayout,
+)
 
-from . import updates
+from . import cloud, updates
 from .packs import APP
 
 
@@ -20,6 +29,9 @@ class Center(QDialog):
         super().__init__(parent)
         self.store = store
         self.choice = None
+        self.cloud_path = store.root.parent / "cloud.bin"
+        self.option = cloud.read(self.cloud_path)
+        self.changed = False
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="packs")
         self.done.connect(self.finish_job, Qt.ConnectionType.QueuedConnection)
         self.busy = False
@@ -28,12 +40,17 @@ class Center(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 22, 24, 22)
         layout.setSpacing(14)
-        self.heading = QLabel("当前使用  ·  " + self.label(store.active()))
+        self.heading = QLabel(
+            "当前使用  ·  " + ("硅基流动云端" if self.option else self.label(store.active()))
+        )
         self.heading.setObjectName("heading")
         layout.addWidget(self.heading)
         self.combo = QComboBox()
         layout.addWidget(self.combo)
-        self.use = self.button("使用所选模型", self.choose)
+        self.use = self.button(
+            "切回本地并删除密钥" if self.option else "使用所选离线模型", self.choose
+        )
+        self.button("硅基流动  ·  云端识别设置", self.settings)
         self.open = self.button("导入本地 .qymodel 文件", self.pick)
         self.cancelled = Event()
         self.feed = None
@@ -51,7 +68,7 @@ class Center(QDialog):
         self.cancel.hide()
         self.progress.connect(lambda n: self.note.setText(f"下载中  {n}%    中断后可继续下载"))
         self.note = QLabel(
-            "仅接受轻言签名的 SenseVoice 模型包。仅主动检查或下载时访问 GitHub，语音始终在本地识别。"
+            "默认本地离线。检查更新可下载签名的增强模型。仅主动启用硅基流动后会发送语音。"
         )
         self.note.setWordWrap(True)
         self.note.setTextFormat(Qt.TextFormat.PlainText)
@@ -67,6 +84,8 @@ class Center(QDialog):
 
     @staticmethod
     def label(name):
+        if name == "qwen3-asr-06b-int8":
+            return "Qwen3-ASR 0.6B · 增强"
         return "内置 SenseVoice" if name == "builtin" else name
 
     def refresh(self, name):
@@ -76,8 +95,63 @@ class Center(QDialog):
         self.combo.setCurrentIndex(max(0, self.combo.findData(name)))
 
     def choose(self):
+        if self.option:
+            try:
+                cloud.save(self.cloud_path, None)
+            except OSError:
+                self.note.setText("无法删除密钥，设置未更改。")
+                return
+            self.changed = True
         self.choice = self.combo.currentData()
         self.accept()
+
+    def settings(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("硅基流动 · 可选云端识别")
+        layout = QVBoxLayout(dialog)
+        layout.setSpacing(14)
+        dialog.setMinimumWidth(390)
+        note = QLabel(
+            "启用后，松开按键将把本次录音发送给硅基流动，包含面板试说。服务可能收费。密钥由 Windows 当前账户加密保存。切回本地可删除密钥。"
+        )
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        models = QComboBox()
+        models.addItems(cloud.MODELS)
+        key = QLineEdit()
+        key.setEchoMode(QLineEdit.EchoMode.Password)
+        key.setPlaceholderText(
+            "填写自己的 API Key" if not self.option else "留空沿用已保存的 API Key"
+        )
+        fallback = QCheckBox("网络或服务失败时在本机重试一次")
+        if self.option:
+            models.setCurrentText(self.option.model)
+            fallback.setChecked(self.option.fallback)
+        enable = QPushButton("同意发送录音并启用云端")
+        cancel = QPushButton("取消")
+        for item in (models, key, fallback, enable, cancel):
+            layout.addWidget(item)
+        cancel.clicked.connect(dialog.reject)
+
+        def apply():
+            value = key.text().strip() or (self.option.key if self.option else "")
+            try:
+                cloud.save(
+                    self.cloud_path, cloud.Option(models.currentText(), value, fallback.isChecked())
+                )
+            except (OSError, ValueError):
+                note.setText(
+                    "请检查 API Key 和本机凭据存储。保存成功后，录音将发送至硅基流动，可能收费。"
+                )
+                return
+            self.changed = True
+            dialog.accept()
+
+        enable.clicked.connect(apply)
+        if dialog.exec():
+            self.accept()
+        key.clear()
+        dialog.deleteLater()
 
     def download_pack(self):
         self.cancelled.clear()
@@ -136,7 +210,7 @@ class Center(QDialog):
             elif result.name == "sensevoice-20240717":
                 message += "参考包与内置模型相同，无需重复下载。"
             else:
-                message += "可下载新版离线模型，校验成功后手动切换。"
+                message += "增强包需约 2.2 GB 存储空间和 2 GB 内存，校验后手动切换。"
             self.note.setText(message)
         elif isinstance(result, InterruptedError):
             self.note.setText("已取消，再次下载时将尝试续传。")

@@ -6,11 +6,18 @@ import java.security.*;
 import java.util.*;
 import static java.nio.charset.StandardCharsets.US_ASCII;
 
-/** Data-only format. Trust only signed metadata and two fixed paths with bounded sizes. */
+/** Data-only format. Each known engine uses fixed paths with bounded sizes. */
 final class PackStore {
-    static final String VERSION="0.5.0";
+    static final String VERSION="0.6.0";
     static final long MAX_SIZE=1090519040L+2048;
     static final String[] FILES={"model.int8.onnx","tokens.txt"};
+    static final String[] QWEN={"conv_frontend.onnx","encoder.int8.onnx","decoder.int8.onnx",
+            "vocab.json","merges.txt","tokenizer_config.json","NOTICE.txt"};
+    private static String[] names(String[] fields) throws IOException {
+        if ("QYM1".equals(fields[0]) && "sv1".equals(fields[2])) return FILES;
+        if ("QYM2".equals(fields[0]) && "qwen1".equals(fields[2])) return QWEN;
+        throw new IOException();
+    }
     final File root;
     final PublicKey key;
     PackStore(File root, PublicKey key) { this.root=root; this.key=key; }
@@ -70,11 +77,15 @@ final class PackStore {
 
     private String[] header(InputStream source, File copy) throws IOException {
         String[] fields=read(source,copy);
-        require(fields.length==8 && fields[0].equals("QYM1") && valid(fields[1]) &&
-                fields[2].equals("sv1") && version(fields[3])<=version(VERSION));
-        size(fields[4],1073741824L);
-        size(fields[6],16777216);
-        require(fields[5].matches("[a-f0-9]{64}") && fields[7].matches("[a-f0-9]{64}"));
+        require(fields.length>=4 && valid(fields[1]) && version(fields[3])<=version(VERSION));
+        String[] files=names(fields);
+        require(fields.length==4+2*files.length);
+        long total=0;
+        for (int i=0;i<files.length;i++) {
+            total+=size(fields[4+2*i],files[i].endsWith(".onnx")?1073741824L:16777216);
+            require(fields[5+2*i].matches("[a-f0-9]{64}"));
+        }
+        require(total<=MAX_SIZE-2048);
         return fields;
     }
 
@@ -99,13 +110,19 @@ final class PackStore {
     File verify(String id) throws IOException {
         require(valid(id));
         File dir=new File(root,id);
+        require(!Files.isSymbolicLink(dir.toPath()));
         String[] fields;
         try (InputStream input=new BufferedInputStream(new FileInputStream(new File(dir,"manifest")))) {
             fields=header(input,null);
             require(input.read()==-1 && fields[1].equals(id));
         }
-        for (int i=0;i<2;i++) {
-            try (InputStream input=new FileInputStream(new File(dir,FILES[i]))) {
+        String[] files=names(fields);
+        String[] actual=dir.list();
+        require(actual!=null && actual.length==files.length+1);
+        for (int i=0;i<files.length;i++) {
+            File item=new File(dir,files[i]);
+            require(!Files.isSymbolicLink(item.toPath()));
+            try (InputStream input=new FileInputStream(item)) {
                 require(transfer(input,null,Long.parseLong(fields[4+2*i])).equals(fields[5+2*i]));
                 require(input.read()==-1);
             }
@@ -121,7 +138,9 @@ final class PackStore {
     }
 
     private void clean(File dir) {
+        if (Files.isSymbolicLink(dir.toPath())) { dir.delete(); return; }
         for (String name:FILES) new File(dir,name).delete();
+        for (String name:QWEN) new File(dir,name).delete();
         new File(dir,"manifest").delete();
         dir.delete();
     }
@@ -134,8 +153,9 @@ final class PackStore {
         try {
             File manifest=new File(stage,"manifest");
             String[] fields=header(source,manifest);
-            for (int i=0;i<2;i++) {
-                try (FileOutputStream out=new FileOutputStream(new File(stage,FILES[i]))) {
+            String[] files=names(fields);
+            for (int i=0;i<files.length;i++) {
+                try (FileOutputStream out=new FileOutputStream(new File(stage,files[i]))) {
                     require(transfer(source,out,Long.parseLong(fields[4+2*i])).equals(fields[5+2*i]));
                     out.getFD().sync();
                 }

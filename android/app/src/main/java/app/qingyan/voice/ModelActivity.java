@@ -40,20 +40,21 @@ public final class ModelActivity extends Activity {
         LinearLayout box=column();
         box.setPadding(p,p,p,p);
         box.setBackground(round(this,INK,18));
-        box.addView(text(this,"当前模型    ·    本机 CPU",13,MINT,true));
+        box.addView(text(this,"当前识别方式",13,MINT,true));
         active=text(this,"",20,WHITE,true);
         box.addView(active);
         add(box);
         status=text(this,"",14,GREEN,true);
         add(status);
-        add(text(this,"已安装",17,TEXT,true));
+        add(button(this,"硅基流动  ·  云端识别设置",this::cloudSettings));
+        add(text(this,"已安装的离线模型",17,TEXT,true));
         rows=column(); add(rows);
         open=button(this,"导入 .qymodel 文件",()->{
             if (!busy) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),42);
         });
         add(open);
-        add(text(this,"仅接受轻言签名的 SenseVoice 模型包。导入后点选模型，通过样本自检才会切换。",14,MUTED,false));
+        add(text(this,"仅接受轻言签名包。增强包占用更多内存，建议预留 2.2 GB 存储空间。通过样本自检后切换。",14,MUTED,false));
         add(text(this,"应用和模型更新",17,TEXT,true));
         add(text(this,"仅点击检查或下载时访问 GitHub，不上传录音或文字。",14,MUTED,false));
         check=button(this,"检查更新  ·  v"+PackStore.VERSION,this::checkNow);
@@ -68,7 +69,67 @@ public final class ModelActivity extends Activity {
         release.setVisibility(View.GONE);
         download.setVisibility(View.GONE);
         stop.setVisibility(View.GONE);
-        refresh("语音始终在本机识别");
+        refresh(Cloud.enabled()?"松开发送录音。切回本地将删除密钥。":"本机离线识别，不上传录音");
+    }
+
+    private void cloudSettings() {
+        if (busy) return;
+        LinearLayout panel=column();
+        int p=dp(this,20);
+        panel.setPadding(p,0,p,0);
+        panel.addView(text(this,"启用后，松开会将录音发送给硅基流动，包含试说、键盘和悬浮球。服务可能收费。密钥使用 Android Keystore 加密保存。切回本地可删除密钥。",14,TEXT,false));
+        Spinner model=new Spinner(this);
+        model.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,CloudAudio.MODELS));
+        model.setSelection(Cloud.index());
+        panel.addView(model);
+        EditText key=new EditText(this);
+        key.setSaveEnabled(false);
+        key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        key.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        key.setHint(Cloud.enabled()?"留空沿用原 API Key":"填写自己的 API Key");
+        key.setSingleLine(true);
+        panel.addView(key);
+        CheckBox wifi=new CheckBox(this), fallback=new CheckBox(this);
+        wifi.setText("仅在 Wi-Fi 下发送");
+        wifi.setChecked(Cloud.wifiOnly());
+        fallback.setText("网络或服务不可用时在本机重试");
+        fallback.setChecked(Cloud.fallback());
+        panel.addView(wifi); panel.addView(fallback);
+        ScrollView scroll=new ScrollView(this);
+        scroll.addView(panel);
+        android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(this)
+                .setTitle("硅基流动 · 云端识别").setView(scroll)
+                .setNegativeButton("取消",null)
+                .setPositiveButton("同意并启用",(d,which)->{
+                    String secret=key.getText().toString().trim();
+                    int choice=model.getSelectedItemPosition();
+                    boolean local=fallback.isChecked(),wifiOnly=wifi.isChecked();
+                    setBusy("正在加密保存…");
+                    FILES.execute(()->{
+                        try {
+                            Cloud.enable(secret,choice,local,wifiOnly);
+                            VoiceEngine.warm(getAssets());
+                            ui.post(()->refresh("云端已启用，松开将发送录音"));
+                        } catch(Exception e) { ui.post(()->refresh("无法启用，请检查密钥或系统凭据服务")); }
+                    });
+                });
+        if (Cloud.enabled()) dialog.setNeutralButton("停用并清除密钥",(d,which)->local(Models.active()));
+        android.app.AlertDialog window=dialog.create();
+        window.setOnDismissListener(d->key.setText(""));
+        window.show();
+    }
+
+    private void local(String id) {
+        if (busy) return;
+        try { if (Cloud.enabled()) Cloud.disable(); }
+        catch(IOException e) { refresh("无法保存设置，请重试"); return; }
+        if (Models.active().equals(id)) {
+            VoiceEngine.warm(getAssets());
+            refresh("已切回本机并删除密钥");
+            return;
+        }
+        setBusy("正在等待语音任务结束并用内置样本自检…");
+        VoiceEngine.switchTo(id,ok->refresh(ok?"已切换至本机离线模型":"切换失败，请检查模型和可用内存。增强模型需约 2.1 GiB 空闲内存。"));
     }
 
     private void checkNow() {
@@ -134,12 +195,9 @@ public final class ModelActivity extends Activity {
     }
 
     private void item(String id) {
-        boolean selected=Models.active().equals(id);
-        TextView choice=button(this,Models.label(id)+(selected?"    ✓ 使用中":"    切换"),()->{
-            if (!busy && !id.equals(Models.active())) {
-                setBusy("正在等待语音任务结束并使用内置样本自检…");
-                VoiceEngine.switchTo(id,ok->refresh(ok?"已通过自检并切换":"切换失败，已保留可用模型"));
-            }
+        boolean selected=!Cloud.enabled() && Models.active().equals(id);
+        TextView choice=button(this,Models.label(id)+(selected?"    ✓ 使用中":Cloud.enabled()?"   切回并清密钥":"    切换"),()->{
+            if (!busy && !selected) local(id);
         });
         choice.setBackground(round(this,selected?0xffd7f4e7:WHITE,14));
         LinearLayout.LayoutParams lp=size(-1,-2);
@@ -156,7 +214,7 @@ public final class ModelActivity extends Activity {
                 !java.util.Arrays.asList(feed.store.installed()).contains(feed.id)?View.VISIBLE:View.GONE);
         open.setEnabled(true);
         status.setText(message);
-        active.setText(Models.label(Models.active()));
+        active.setText(Cloud.enabled()?"硅基流动 · "+CloudAudio.MODELS[Cloud.index()].split("/")[1]:Models.label(Models.active()));
         rows.removeAllViews();
         item("builtin");
         try {

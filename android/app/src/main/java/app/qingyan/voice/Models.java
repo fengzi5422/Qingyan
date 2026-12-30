@@ -26,7 +26,10 @@ public final class Models extends Application {
     }
 
     static String active() { return state.getString("active","builtin"); }
-    static String label(String id) { return id.equals("builtin")?"内置 SenseVoice":id; }
+    static String label(String id) {
+        if (id.equals("qwen3-asr-06b-int8")) return "Qwen3-ASR 0.6B · 增强";
+        return id.equals("builtin")?"内置 SenseVoice":id;
+    }
 
     static void select(String id) throws IOException {
         if (!state.edit().putString("active",id).remove("loading").commit()) throw new IOException();

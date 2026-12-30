@@ -60,6 +60,59 @@ def test_manual_update_and_model_choice(tmp_path, monkeypatch):
         dialog.close()
 
 
+def test_cloud_mode_never_warms_local_and_honors_cancel(tmp_path, monkeypatch):
+    import numpy as np
+
+    from qingyan import cloud
+    from qingyan import panel as ui
+
+    app = QApplication.instance() or QApplication([])
+    cfg = tmp_path / "settings.json"
+    cloud.save(tmp_path / "cloud.bin", cloud.Option(cloud.MODELS[0], "fake-test-value"))
+    calls = []
+    monkeypatch.setattr(ui, "Engine", lambda *a: calls.append("local"))
+    monkeypatch.setattr(cloud, "transcribe", lambda *a: calls.append("post") or "识别完成")
+    recorder = Sample()
+    recorder.stop = lambda: (np.ones(16000, dtype=np.float32) * 0.02, 16000)
+    panel = Panel(config_path=cfg, recorder=recorder)
+    try:
+        until(app, lambda: panel.phase == "idle")
+        assert not calls and "硅基流动" in panel.info.text()
+        panel.command("start", None)
+        panel.command("cancel", None)
+        until(app, lambda: panel.phase == "idle")
+        assert not calls
+        panel.begin(None, True)
+        until(app, lambda: panel.phase == "recording")
+        panel.finish(False)
+        until(app, lambda: panel.phase == "idle")
+        assert calls == ["post"] and panel.result.toPlainText() == "识别完成"
+
+        def failed(*args):
+            raise cloud.Unavailable()
+
+        monkeypatch.setattr(cloud, "transcribe", failed)
+        panel.begin(None, True)
+        until(app, lambda: panel.phase == "recording")
+        panel.finish(False)
+        until(app, lambda: panel.phase == "idle")
+        assert calls == ["post"] and "硅基流动" in panel.note.text()
+        from types import SimpleNamespace
+
+        panel.option = cloud.Option(cloud.MODELS[0], "fake-test-value", True)
+        local = SimpleNamespace(decode=lambda *args: calls.append("local") or "本地结果")
+        monkeypatch.setattr(ui, "Engine", lambda *args: local)
+        panel.begin(None, True)
+        until(app, lambda: panel.phase == "recording")
+        panel.finish(False)
+        until(app, lambda: panel.phase == "idle")
+        assert calls == ["post", "local"] and panel.result.toPlainText() == "本地结果"
+        assert "本地识别" in panel.note.text()
+    finally:
+        panel.shutdown()
+        panel.hide()
+
+
 @pytest.mark.model
 def test_panel_release_before_open_cancel_pause_and_settings(tmp_path):
     if not (MODELS / "model.int8.onnx").exists():

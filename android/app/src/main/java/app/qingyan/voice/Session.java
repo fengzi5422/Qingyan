@@ -39,14 +39,32 @@ final class Session {
         return text.replaceAll("<\\|[^|]*\\|>", "").replaceAll("[\\s\\p{Cntrl}]+", " ").trim();
     }
 
+    static boolean speechText(String text) {
+        return clean(text).codePoints().anyMatch(Character::isLetterOrDigit);
+    }
+
     static boolean voiced(short[] samples, int count) {
         if (count < 2400) return false;
-        int activeBlocks = 0;
+        long[] levels=new long[count/320];
         for (int start = 0; start + 320 <= count; start += 320) {
             long energy = 0;
             for (int i = start; i < start + 320; ++i) energy += samples[i] * samples[i];
-            if (energy > 320 * 50 * 50 && ++activeBlocks >= 4) return true;
+            levels[start/320]=energy;
         }
-        return false;
+        java.util.Arrays.sort(levels);
+        double threshold=Math.max(320*10*10,Math.min(320*50*50,5.76*levels[levels.length/5]));
+        return levels[levels.length-4]>threshold;
+    }
+
+    static void boost(short[] samples,int count) {
+        long energy=0;
+        int peak=0;
+        for (int i=0;i<count;i++) {
+            energy+=samples[i]*samples[i];
+            peak=Math.max(peak,Math.abs((int)samples[i]));
+        }
+        if (peak==0 || peak>=31130) return;
+        double gain=Math.min(24,Math.min(393.216/Math.sqrt(energy/(double)count),31129.0/peak));
+        if(gain>1) for(int i=0;i<count;i++) samples[i]=(short)Math.round(samples[i]*gain);
     }
 }

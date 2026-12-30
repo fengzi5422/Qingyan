@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from . import cloud
 from .center import Center
 from .core import CONFIG, KEYS, LANGS, MODES, Settings
 from .model import MODELS
@@ -80,6 +81,7 @@ class Panel(QWidget):
         self.key_event.connect(self.command, Qt.ConnectionType.QueuedConnection)
         self.phase = "loading"
         self.engine = None
+        self.option = cloud.read(config_path.parent / "cloud.bin")
         self.exiting = self.paused = self.preview = False
         self.overlay = Overlay()
         self.clock = QTimer(self, interval=50)
@@ -90,7 +92,7 @@ class Panel(QWidget):
 
     def _build(self):
         cfg = self.settings
-        self.setWindowTitle("轻言 · 离线语音输入")
+        self.setWindowTitle("轻言 · 语音输入")
         self.setWindowIcon(mark())
         self.setStyleSheet(STYLE)
         self.setMinimumSize(480, 420)
@@ -296,14 +298,21 @@ class Panel(QWidget):
         self.status.setText("●   " + status)
         self.headline.setText(title)
         self.note.setText(note)
-        self.tray.setToolTip(f"轻言 · {title}")
+        self.tray.setToolTip(("轻言 · 云端 · " if self.option else "轻言 · ") + title)
         idle = phase == "idle"
         self.form.setEnabled(idle or phase == "failed")
+        self.language.setEnabled(not self.option and not getattr(self.engine, "enhanced", False))
         self.center_button.setEnabled(idle or phase == "failed")
         self.try_button.setEnabled(idle or (self.preview and phase in ("recording", "opening")))
         self.hooks.configure(self.settings, idle and not self.paused and not self.exiting)
 
     def load_engine(self):
+        if self.option:
+            self.engine = None
+            self.info.setText("硅基流动  ·  " + self.option.model.split("/")[-1] + "  ·  云端")
+            self.info.setToolTip("松开后录音发送至硅基流动")
+            self.idle()
+            return
         self._state("loading", "准备中", "正在加载模型", "在本机初始化语音识别")
         self._submit("model", self.store.load, lambda path: Engine(self.settings.language, path))
 
@@ -316,6 +325,9 @@ class Panel(QWidget):
         dialog.exec()
         dialog.pool.shutdown(wait=True)
         name = dialog.choice
+        changed = dialog.changed
+        if changed:
+            self.option = cloud.read(dialog.cloud_path)
         dialog.deleteLater()
         if name is not None and name != self.store.active():
 
@@ -327,7 +339,7 @@ class Panel(QWidget):
 
             self._state("loading", "自检", "正在试用所选模型", "使用内置音频，不会打开麦克风")
             self._submit("switch", self.store.activate, name, probe)
-        elif previous == "failed":
+        elif previous == "failed" or changed:
             self.load_engine()
         else:
             self.idle()
@@ -345,14 +357,14 @@ class Panel(QWidget):
                 if self.settings.mode != "manual"
                 else "松开后在下方查看并复制文字"
             )
-            self._state("idle", "就绪", f"按住 {key} 说话", note)
+            self._state("idle", "云端就绪" if self.option else "就绪", f"按住 {key} 说话", note)
         if message:
             self.note.setText(message)
             self._notify(message, 2200)
 
     def _notify(self, text, timeout=0):
         if self.settings.hud:
-            self.overlay.display(text, timeout)
+            self.overlay.display(("云端 · " if self.option else "") + text, timeout)
 
     def toggle_pause(self):
         if self.phase == "failed":
@@ -394,12 +406,13 @@ class Panel(QWidget):
     def _meter(self):
         elapsed = perf_counter() - self.recorder.started
         if elapsed >= LIMIT:
-            self.finish(False)
+            self.finish(bool(self.option))
             return
         self.wave.sample(self.recorder.level)
         self.overlay.wave.sample(self.recorder.level)
         self.status.setText(
-            f"●   录音中   {int(elapsed) // 60:02d}:{int(elapsed) % 60:02d} / 01:30"
+            ("●   云端录音   " if self.option else "●   录音中   ")
+            + f"{int(elapsed) // 60:02d}:{int(elapsed) % 60:02d} / 01:30"
         )
 
     def finish(self, cancel):
@@ -412,7 +425,7 @@ class Panel(QWidget):
             self.cancelled = cancel
             self._state(
                 "decoding",
-                "本地处理",
+                "云端处理" if self.option else "本地处理",
                 "正在取消" if cancel else "正在识别",
                 "松开后请保持输入框焦点",
             )
@@ -423,17 +436,44 @@ class Panel(QWidget):
 
     def _decode(self, cancel):
         samples, rate = self.recorder.stop()
-        if cancel:
+        if cancel or self.cancelled or self.exiting:
             return "", 0
         start = perf_counter()
-        text = self.engine.decode(samples, rate)
+        self.fell_back = False
+        if self.option:
+
+            def valid():
+                return (
+                    not self.cancelled
+                    and not self.exiting
+                    and (
+                        self.local_only
+                        or self.target is None
+                        or self.hooks.current() == self.target
+                    )
+                )
+
+            if not valid():
+                return "", 0
+            try:
+                text = cloud.transcribe(self.option, samples, rate, valid)
+            except cloud.Unavailable:
+                if not self.option.fallback or not valid():
+                    raise
+                self.fell_back = True
+                engine = self.store.load(lambda path: Engine(self.settings.language, path))
+                text = engine.decode(samples, rate) if valid() else ""
+        else:
+            text = self.engine.decode(samples, rate)
         return text, perf_counter() - start
 
     def _completed(self, kind, data):
         if self.exiting:
             return
         if isinstance(data, Exception):
-            if kind == "switch" and self.engine is not None:
+            if isinstance(data, cloud.Unavailable):
+                self.idle("硅基流动不可用，请检查网络、密钥或余额")
+            elif kind == "switch" and self.engine is not None:
                 self.idle("模型切换失败，已保留原模型")
             elif kind in ("model", "switch"):
                 self._state("failed", "加载失败", "离线模型不可用", "请重新下载完整应用或修复模型")
@@ -444,6 +484,7 @@ class Panel(QWidget):
         if kind in ("model", "switch"):
             self.engine = data
             self.info.setText(Center.label(self.store.active()) + "  ·  CPU 离线识别")
+            self.info.setToolTip("语音只在本机识别")
             self.pause_button.setText("恢复快捷键" if self.paused else "暂停快捷键")
             self.idle()
         elif kind == "open":
@@ -471,7 +512,7 @@ class Panel(QWidget):
                 if self.recorder.overflow:
                     message = "录音有丢帧，请校对后复制"
                 self.meta.setText(f"{seconds:.2f} 秒  ·  {len(text)} 字符")
-                self.idle(message)
+                self.idle(("云端失败，已本地识别 · " if self.fell_back else "") + message)
 
     def closeEvent(self, event):
         if self.tray.isVisible() and not self.exiting:

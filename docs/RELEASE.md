@@ -22,7 +22,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements-build.txt
 
 - Windows 工具生成单文件 EXE，独立进程只用系统 PATH，在隔离的数据目录中启动 Qt、注册禁用状态的全局按键钩子并识别内置中文样本。自检成功后自动退出。未配置 Authenticode 证书。
 - Android 工具准备官方 AAR 和模型，执行纯 Java 行为测试、Gradle 发布编译和 Lint Vital，使用 apksigner 签名并验证 16 KiB 对齐。依赖预热后可加 `--offline` 让 Gradle 仅使用缓存。仅运行 Java 测试可加 `--test-only`。
-- 输入法应用 ID 为 `app.qingyan.voice`，0.5.0 发布版 versionCode 为 5。每次新版需提升 versionCode，并同步修改 Gradle、两个 build 脚本和 `src/qingyan/release.py`、`packs.py` 和 `PackStore.java` 中的版本名。
+- 输入法应用 ID 为 `app.qingyan.voice`，0.6.0 发布版 versionCode 为 6。每次新版需提升 versionCode，并同步修改 Gradle、两个 build 脚本和 `src/qingyan/release.py`、`packs.py` 和 `PackStore.java` 中的版本名。
 - Windows 使用 PyInstaller，Android 通过 GitHub 官方 Release 下载 [sherpa-onnx 2.0.4](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4)。构建脚本验证 AAR 与模型摘要。Android 语音条基于 [Android 输入法接口](https://developer.android.com/develop/ui/views/touch-and-input/creating-input-method)。
 
 ## 保存 Android 签名
@@ -38,12 +38,13 @@ uv pip install --python .venv\Scripts\python.exe -r requirements-build.txt
 在项目根目录运行，需已设置 PYTHONPATH。维护者发布前确认模型许可、来源、架构、分词表、语言及两端样本准确度，使用全新且唯一的小写模型 ID。不要给未经验证的外部数据签名。
 
 ```powershell
-.\.venv\Scripts\python.exe tools\model_release.py --release 0.5.0 --id sensevoice-20240717 --source models\sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17
+.\.venv\Scripts\python.exe -m tools.prepare_eval qwen
+.\.venv\Scripts\python.exe tools\model_release.py --release 0.6.0 --engine qwen1 --id qwen3-asr-06b-int8 --source .cache\bench\qwen
 ```
 
-1. 命令生成 dist 内的模型包和 updates/stable.txt。应用首次发布用应用标签，后续**仅更新模型**可传 `--separate`，`--release` 仍填最新应用版本。将包作为名为 `models-<id>` 标签的独立 GitHub Release 附件，标为非最新应用版本。检查附件后将新清单提交到 main，已安装的 0.5.0 用户下次主动检查即可获取。
-2. 使用 HTTPS 拉取签名清单，仅接受本项目的固定下载路径。文件采用两行头部，第一行为 Base64 签名，第二行为 ASCII 字段，换行用 LF。模型包后接 ONNX 和 tokens 原始字节，两个长度与摘要均在签名范围内。检查清单的应用版本、模型 ID、包长度、摘要、资源标签和最低版本。使用系统或库提供的 SHA256withRSA 验签。
-3. 仅支持现有 sv1 适配器。更换推理框架时，先实现和测试适配器，升级应用版本和兼容性规则，再发布模型。发布后需在 Windows 和 Android 各测试一次从旧版覆盖升级、离线启动、模型中心手动检查、下载断点恢复、签名拒绝、切换与回退。不要将网络请求加入识别线程。
+1. 命令生成 dist 内的模型包和 updates/stable.txt。应用首次发布用应用标签，后续**仅更新模型**可传 `--separate`，`--release` 仍填最新应用版本。将包作为名为 `models-<id>` 标签的独立 GitHub Release 附件，标为非最新应用版本。检查附件后将新清单提交到 main，已安装的 0.6.0 用户下次主动检查即可获取。
+2. 使用 HTTPS 拉取签名清单，仅接受本项目的固定下载路径。文件采用两行头部，第一行为 Base64 签名，第二行为 ASCII 字段，换行用 LF。模型包依固定顺序存储每个文件的原始字节，各文件长度与摘要均在签名范围内。检查清单的应用版本、模型 ID、包长度、摘要、资源标签和最低版本。使用系统或库提供的 SHA256withRSA 验签。
+3. 支持旧版 QYM1/sv1 和 QYM2/qwen1。增强包包含三个 ONNX、三个分词文件及许可文本，最低版本 0.6.0。更换推理框架时，先实现和测试适配器，升级应用版本和兼容性规则，再发布模型。发布后需在 Windows 和 Android 各测试一次从旧版覆盖升级、离线启动、模型中心手动检查、下载断点恢复、签名拒绝、切换与回退。更新请求与语音任务分离。云端转写仅在用户明确选择后可用。
 
 ## 导出资料
 
@@ -59,10 +60,10 @@ Get-FileHash dist\*.exe,dist\*.apk,dist\*.zip -Algorithm SHA256
 
 | 文件 | 用途 |
 | --- | --- |
-| Qingyan-0.5.0-windows-x64.exe | Windows 便携版 |
-| Qingyan-0.5.0-android.apk | Android 签名安装包 |
-| Qingyan-0.5.0-source.zip | 不含模型、签名材料、缓存的源码 |
-| sensevoice-20240717.qymodel | 可选参考模型，与内置模型同权重 |
+| Qingyan-0.6.0-windows-x64.exe | Windows 便携版 |
+| Qingyan-0.6.0-android.apk | Android 签名安装包 |
+| Qingyan-0.6.0-source.zip | 不含模型、签名材料、缓存的源码 |
+| qwen3-asr-06b-int8.qymodel | 可选 Qwen3-ASR 0.6B INT8 增强模型，约 941 MiB |
 | SHA256SUMS.txt | 以上四个文件的校验值 |
 
 ## 发布到 GitHub
@@ -85,7 +86,7 @@ git tag -a "v$version" -m "轻言 $version"
 if ($LASTEXITCODE) { throw '请检查标签' }
 git push --atomic origin HEAD:refs/heads/main "refs/tags/v$version"
 if ($LASTEXITCODE) { throw '请检查推送结果' }
-gh release create "v$version" --repo $repo --verify-tag --draft --title "轻言 $version" --notes-file docs/RELEASE_NOTES.md "dist/Qingyan-$version-windows-x64.exe" "dist/Qingyan-$version-android.apk" "dist/Qingyan-$version-source.zip" dist/sensevoice-20240717.qymodel dist/SHA256SUMS.txt
+gh release create "v$version" --repo $repo --verify-tag --draft --title "轻言 $version" --notes-file docs/RELEASE_NOTES.md "dist/Qingyan-$version-windows-x64.exe" "dist/Qingyan-$version-android.apk" "dist/Qingyan-$version-source.zip" dist/qwen3-asr-06b-int8.qymodel dist/SHA256SUMS.txt
 ```
 
 核对草稿的附件名称、大小和 GitHub 返回的 SHA-256，确认下载地址与 README 一致后再发布。用未登录的请求验证 APK、EXE 是否可下载。仓库内的工作流只运行源码检查，不接收签名文件，也不会自动上传安装包。

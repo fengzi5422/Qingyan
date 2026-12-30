@@ -29,7 +29,7 @@ def main():
     icon = work / "qingyan.ico"
     if not mark().pixmap(96, 96).save(str(icon), "ICO"):
         raise RuntimeError("icon export failed")
-    name = "Qingyan-0.5.0-windows-x64"
+    name = "Qingyan-0.6.0-windows-x64"
     lib = Path(sysconfig.get_path("purelib"))
     args = [
         sys.executable,

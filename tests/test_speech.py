@@ -11,6 +11,19 @@ def test_quiet_or_too_short_audio_ignored():
     assert voiced(np.sin(np.arange(24000) * 0.1) * 0.1, 48000)
 
 
+def test_soft_voice_gain_preserves_silence_and_avoids_clipping():
+    from qingyan.speech import prepare
+
+    x = np.zeros(16000, np.float32)
+    x[4000:9000] = 0.0008 * np.sin(np.arange(5000) * 0.2)
+    assert voiced(x, 16000)
+    assert np.max(prepare(x, 16000)) > 0.005
+    x[4200] = 0.99
+    assert np.max(prepare(x, 16000)) <= 1
+    assert not voiced(np.random.default_rng(33).normal(0, 0.0006, len(x)), 16000)
+    assert not voiced(np.full(16000, 0.0007), 16000)
+
+
 def test_long_audio_cut_at_silence_without_dropping_samples():
     samples = np.ones(35000, dtype=np.float32)
     samples[16000:16500] = 0
@@ -35,7 +48,6 @@ def test_recognize_official_samples():
     engine = Engine("auto")
     zh = engine.decode(*load_wav(MODELS / "test_wavs/zh.wav"))
     en = engine.decode(*load_wav(MODELS / "test_wavs/en.wav"))
-    print(zh, en)
     assert "时间早上9点至下午5点" in zh
     assert "tribal chieftain" in en.lower() and "50" in en
     assert engine.decode(np.zeros(32000, dtype=np.float32), 16000) == ""
@@ -43,6 +55,34 @@ def test_recognize_official_samples():
     for native_rate in [44100, 48000]:
         mic = np.interp(np.arange(0, len(audio), rate / native_rate), np.arange(len(audio)), audio)
         assert "早上9点" in engine.decode(mic, native_rate)
+
+
+def test_enhanced_speech_gate_and_native_rate():
+    from types import SimpleNamespace
+
+    calls = []
+
+    class Fake:
+        def __init__(self, response):
+            self.response = response
+
+        def create_stream(self):
+            return SimpleNamespace(accept_waveform=lambda rate, x: calls.append((rate, len(x))))
+
+        def decode_stream(self, stream):
+            stream.result = SimpleNamespace(text=self.response, event="Speech")
+
+    engine = Engine.__new__(Engine)
+    engine.enhanced = True
+    engine.recognizer = Fake("。")
+    samples = np.sin(np.arange(48000) * 0.06) * 0.2
+    assert engine.decode(samples, 48000) == ""
+    assert len(calls) == 1
+    engine.recognizer.response = "识别结果"
+    assert engine.decode(samples, 48000) == "识别结果"
+    assert calls[-1] == (16000, 16000)
+    assert engine.decode(np.zeros(48000), 48000) == ""
+    assert len(calls) == 2
 
 
 def test_device_error_does_not_retain_audio():

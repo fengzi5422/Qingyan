@@ -73,8 +73,8 @@ final class VoiceBar extends LinearLayout implements VoiceEngine.Listener {
     private void reset(String message) {
         wave.update(0);
         hold.setBackground(round(getContext(),blocked ? 0xffb6ccc4 : MINT,14));
-        status.setText(blocked ? "此输入框已保护" : message.isEmpty() ? "●  本地识别  ·  单次 20 秒" : message);
-        hold.setText(blocked ? "请切换键盘" : allowed() ? "按住说话" : "点击授权麦克风");
+        status.setText(blocked ? "此输入框已保护" : message.isEmpty() ? (Cloud.enabled()?"●  硅基流动云端":"●  本地识别")+"  ·  单次 20 秒" : message);
+        hold.setText(blocked ? "请切换键盘" : allowed() ? (Cloud.enabled()?"按住说话 · 云端":"按住说话") : "点击授权麦克风");
     }
 
     private boolean touch(View view, MotionEvent event) {
@@ -121,7 +121,7 @@ final class VoiceBar extends LinearLayout implements VoiceEngine.Listener {
 
     @Override public void level(long id,int millis,int peak) {
         if (!session.recording(id)) return;
-        status.setText("●  正在聆听    "+millis/1000+" / 20 秒");
+        status.setText((Cloud.enabled()?"●  松开上传    ":"●  正在聆听    ")+millis/1000+" / 20 秒");
         wave.update(Math.min(1f,peak/6000f));
         if (!discard) hold.setText("松开输入  ·  上滑取消");
     }
@@ -129,7 +129,7 @@ final class VoiceBar extends LinearLayout implements VoiceEngine.Listener {
     @Override public void decoding(long id) {
         if (!session.valid(id)) return;
         if (discard && !demo) { cancel(); return; }
-        status.setText(demo ? "正在识别内置样本" : "正在本机识别");
+        status.setText(demo ? "正在本机识别内置样本" : Cloud.enabled()?"正在云端识别":"正在本机识别");
         hold.setText("请稍候…");
         wave.update(0);
     }

@@ -25,3 +25,5 @@ local.properties
 *.pem
 *.key
 *.qymodel
+cloud.bin
+cloud.tmp

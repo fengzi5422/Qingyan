@@ -8,7 +8,7 @@ from .core import ROOT
 from .model import digest
 from .updates import parse
 
-SLUG = "Qingyan-0.5.0"
+SLUG = "Qingyan-0.6.0"
 
 
 def check_source(paths):
@@ -39,6 +39,7 @@ def check_source(paths):
             ".aar",
             ".log",
             ".env",
+            ".bin",
         }:
             raise ValueError(f"不应进入源码包的文件 {entry}")
         if p.suffix in {".qymodel", ".part"}:

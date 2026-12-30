@@ -60,6 +60,21 @@ public final class PolicyTest {
         short[] speech = new short[4000];
         for (int i=0;i<speech.length;i++) speech[i]=(short)(i%2==0?600:-600);
         assert Session.voiced(speech,4000);
+        assert !Session.speechText("<|Laughter|>。");
+        assert Session.speechText("笑着说完这一句");
+        assert Session.speechText("好");
+        short[] soft=new short[8000];
+        java.util.Arrays.fill(soft,(short)18);
+        assert !Session.voiced(soft,soft.length);
+        java.util.Arrays.fill(soft,0,4000,(short)0);
+        assert Session.voiced(soft,soft.length);
+        Session.boost(soft,soft.length);
+        assert soft[6000]>160 && soft[0]==0;
+        assert !CloudAudio.validKey("bad\r\nkey");
+        assert CloudAudio.validKey("test-value");
+        byte[] wav=CloudAudio.wav(soft,soft.length);
+        assert wav.length==16044 && wav[0]=='R' && wav[8]=='W';
+        assert java.nio.ByteBuffer.wrap(wav).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(24)==16000;
         System.out.println("PASS: holds, cancellation, editor changes, passwords, silence and cleanup");
     }
 }

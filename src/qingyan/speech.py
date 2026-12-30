@@ -27,7 +27,19 @@ def voiced(samples, rate):
         return False
     frame = max(1, rate // 50)
     blocks = samples[: len(samples) // frame * frame].reshape(-1, frame)
-    return np.count_nonzero(np.mean(blocks**2, axis=1) > 0.0015**2) >= 4
+    levels = np.mean(blocks**2, axis=1)
+    floor = np.sort(levels)[len(levels) // 5]
+    threshold = np.clip(5.76 * floor, (10 / 32768) ** 2, (50 / 32768) ** 2)
+    return np.count_nonzero(levels > threshold) >= 4
+
+
+def prepare(samples, rate):
+    """Apply bounded gain to a quiet utterance, keeping headroom for peaks."""
+    rms = float(np.sqrt(np.mean(samples**2)))
+    peak = float(np.max(np.abs(samples)))
+    if not rms or rms >= 0.012 or peak >= 0.95:
+        return samples
+    return samples * min(24.0, 0.012 / rms, 0.95 / peak)
 
 
 def segments(samples, rate):
@@ -45,6 +57,20 @@ class Engine:
     def __init__(self, language, verified_folder=None):
         import sherpa_onnx
 
+        self.enhanced = (
+            verified_folder is not None and (verified_folder / "conv_frontend.onnx").is_file()
+        )
+        if self.enhanced:
+            self.recognizer = sherpa_onnx.OfflineRecognizer.from_qwen3_asr(
+                conv_frontend=str(verified_folder / "conv_frontend.onnx"),
+                encoder=str(verified_folder / "encoder.int8.onnx"),
+                decoder=str(verified_folder / "decoder.int8.onnx"),
+                tokenizer=str(verified_folder),
+                num_threads=4,
+                max_new_tokens=128,
+                provider="cpu",
+            )
+            return
         folder = verified_folder or MODELS
         model = folder / "model.int8.onnx"
         tokens = folder / "tokens.txt"
@@ -64,15 +90,27 @@ class Engine:
             provider="cpu",
         )
 
+    @staticmethod
+    def _infer(recognizer, chunk, rate):
+        stream = recognizer.create_stream()
+        stream.accept_waveform(rate, np.ascontiguousarray(chunk, dtype=np.float32))
+        recognizer.decode_stream(stream)
+        text = clean_text(stream.result.text)
+        return text if any(c.isalnum() for c in text) else ""
+
     def decode(self, samples, rate):
         text = ""
         for chunk in segments(samples, rate):
             if not voiced(chunk, rate):
                 continue
-            stream = self.recognizer.create_stream()
-            stream.accept_waveform(rate, np.ascontiguousarray(chunk, dtype=np.float32))
-            self.recognizer.decode_stream(stream)
-            part = clean_text(stream.result.text)
+            chunk = prepare(chunk, rate)
+            sample_rate = rate
+            if self.enhanced and rate != 16000:
+                chunk = np.interp(
+                    np.arange(0, len(chunk), rate / 16000), np.arange(len(chunk)), chunk
+                )
+                sample_rate = 16000
+            part = self._infer(self.recognizer, chunk, sample_rate)
             if text and part and text[-1].isascii() and part[0].isascii():
                 text += " "
             text += part

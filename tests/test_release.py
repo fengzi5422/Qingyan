@@ -9,6 +9,7 @@ from qingyan.release import check_apk, check_source
         ".signing/password.txt",
         "android/local.properties",
         "secret.p12",
+        "cloud.bin",
         "models/tokens.txt",
         "var/settings.json",
         "scratch/device.wav",

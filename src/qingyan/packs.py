@@ -13,10 +13,20 @@ from cryptography.hazmat.primitives.asymmetric import padding
 from .core import ROOT, VAR
 from .model import digest
 
-APP = "0.5.0"
+APP = "0.6.0"
 PUBLIC = ROOT / "updates" / "verify.der"
 ENTRIES = {"model.int8.onnx": 1024**3, "tokens.txt": 16 * 1024**2}
 MAX_SIZE = sum(ENTRIES.values()) + 2048
+QWEN = {
+    "conv_frontend.onnx": 1024**3,
+    "encoder.int8.onnx": 1024**3,
+    "decoder.int8.onnx": 1024**3,
+    "vocab.json": 16 * 1024**2,
+    "merges.txt": 16 * 1024**2,
+    "tokenizer_config.json": 16 * 1024**2,
+    "NOTICE.txt": 16 * 1024**2,
+}
+PROFILES = {"sv1": ("QYM1", "0.4.0", ENTRIES), "qwen1": ("QYM2", "0.6.0", QWEN)}
 
 
 def public_key():
@@ -56,14 +66,19 @@ def header(stream):
     encoded, fields = envelope(stream)
     magic, name, engine, minimum, *payload = fields
     valid_id(name)
-    if magic != "QYM1" or engine != "sv1" or version(minimum) > version(APP) or len(payload) != 4:
+    if engine not in PROFILES:
+        raise ValueError("未知引擎")
+    format_id, _, entries = PROFILES[engine]
+    if magic != format_id or version(minimum) > version(APP) or len(payload) != 2 * len(entries):
         raise ValueError("模型不兼容，请检查应用版本")
     files = {}
-    for i, (entry, limit) in enumerate(ENTRIES.items()):
+    for i, (entry, limit) in enumerate(entries.items()):
         count, sha = payload[2 * i : 2 * i + 2]
         if not 0 < int(count) <= limit or not re.fullmatch("[a-f0-9]{64}", sha):
             raise ValueError("模型清单无效")
         files[entry] = (int(count), sha)
+    if sum(pair[0] for pair in files.values()) > MAX_SIZE - 2048:
+        raise ValueError("模型包过大")
     return encoded, name, files
 
 
@@ -86,11 +101,17 @@ class Store:
 
     def verify(self, name):
         dest = self.root / valid_id(name)
+        if dest.is_symlink():
+            raise ValueError("异常模型路径")
         with (dest / "manifest").open("rb") as stream:
             _, identifier, files = header(stream)
             if name != identifier or stream.read(1):
                 raise ValueError("模型标识不符")
+        if {p.name for p in dest.iterdir()} != set(files) | {"manifest"}:
+            raise ValueError("模型目录存在额外文件")
         for entry, (size, sha) in files.items():
+            if (dest / entry).is_symlink():
+                raise ValueError("异常模型路径")
             if (dest / entry).stat().st_size != size or digest(dest / entry) != sha:
                 raise ValueError("模型内容已损坏")
         return dest

@@ -9,7 +9,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
 from qingyan.model import digest
-from qingyan.packs import ENTRIES, PUBLIC, ROOT, valid_id, version
+from qingyan.packs import MAX_SIZE, PROFILES, PUBLIC, ROOT, valid_id, version
 
 PRIVATE = ROOT / ".signing" / "model-release.pem"
 
@@ -20,11 +20,21 @@ def sign(key, message):
     return base64.b64encode(signature) + b"\n" + data + b"\n"
 
 
-def package(key, source, label, output):
+def package(key, source, label, output, engine="sv1"):
     valid_id(label)
-    assets = [source / filename for filename in ENTRIES]
-    fields = ["QYM1", label, "sv1", "0.4.0"]
-    for asset, limit in zip(assets, ENTRIES.values()):
+    magic, minimum, entries = PROFILES[engine]
+    assets = []
+    for filename in entries:
+        path = source / filename
+        if filename == "NOTICE.txt":
+            path = ROOT / "docs/QWEN-NOTICE.txt"
+        elif not path.is_file() and engine == "qwen1":
+            path = source / "tokenizer" / filename
+        assets.append(path)
+    fields = [magic, label, engine, minimum]
+    if sum(path.stat().st_size for path in assets) > MAX_SIZE - 2048:
+        raise ValueError("模型包过大")
+    for asset, limit in zip(assets, entries.values()):
         if not 0 < asset.stat().st_size <= limit:
             raise ValueError("文件大小不符合要求")
         fields.extend((str(asset.stat().st_size), digest(asset)))
@@ -47,6 +57,7 @@ def main():
     parser.add_argument("--source", type=Path)
     parser.add_argument("--id")
     parser.add_argument("--release")
+    parser.add_argument("--engine", choices=list(PROFILES), default="sv1")
     parser.add_argument("--separate", action="store_true", help="使用独立的 models-<id> 发布标签")
     args = parser.parse_args()
     if args.init:
@@ -81,14 +92,15 @@ def main():
     valid_id(args.id)
     output = ROOT / "dist" / (args.id + ".qymodel")
     output.parent.mkdir(exist_ok=True)
-    package(key, args.source, args.id, output)
+    package(key, args.source, args.id, output, args.engine)
+    minimum = PROFILES[args.engine][1]
     feed = ROOT / "updates" / "stable.txt"
     feed.parent.mkdir(exist_ok=True)
     tag = "models-" + args.id if args.separate else "v" + args.release
     feed.write_bytes(
         sign(
             key,
-            f"QYF1|{args.release}|{args.id}|{output.stat().st_size}|{digest(output)}|{tag}|0.4.0",
+            f"QYF1|{args.release}|{args.id}|{output.stat().st_size}|{digest(output)}|{tag}|{minimum}",
         )
     )
     print("已生成数据包与签名清单", output.name)

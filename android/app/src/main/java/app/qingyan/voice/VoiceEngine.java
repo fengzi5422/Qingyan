@@ -9,6 +9,7 @@ import android.os.Looper;
 import com.k2fsa.sherpa.onnx.OfflineRecognizer;
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig;
 import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig;
+import com.k2fsa.sherpa.onnx.OfflineQwen3AsrModelConfig;
 import com.k2fsa.sherpa.onnx.OfflineStream;
 import java.io.DataInputStream;
 import java.io.File;
@@ -21,17 +22,17 @@ import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** One recognizer per process. No mic is opened while loading the model. */
+/** All inference runs on WORK. A single local recognizer is kept warm. */
 final class VoiceEngine {
     static final int RATE = 16000, LIMIT = 20;
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
     private static OfflineRecognizer model;
+    private static void clearModels() {
+        if (model!=null) { model.release(); model=null; }
+    }
     private static final Runnable UNLOAD = () -> WORK.execute(() -> {
-        if (model != null) {
-            model.release();
-            model = null;
-        }
+        clearModels();
     });
 
     interface Listener {
@@ -43,6 +44,24 @@ final class VoiceEngine {
     private static OfflineRecognizer create(AssetManager assets, File folder) {
         String prefix=folder==null?"":folder.getAbsolutePath()+File.separator;
         OfflineRecognizerConfig config = new OfflineRecognizerConfig();
+        if (folder!=null && new File(folder,"conv_frontend.onnx").isFile()) {
+            android.app.ActivityManager.MemoryInfo info=new android.app.ActivityManager.MemoryInfo();
+            Models.app.getSystemService(android.app.ActivityManager.class).getMemoryInfo(info);
+            if (info.lowMemory || info.availMem<2100L*1024*1024) throw new IllegalStateException();
+            OfflineQwen3AsrModelConfig qwen=new OfflineQwen3AsrModelConfig();
+            qwen.setConvFrontend(prefix+"conv_frontend.onnx");
+            qwen.setEncoder(prefix+"encoder.int8.onnx");
+            qwen.setDecoder(prefix+"decoder.int8.onnx");
+            qwen.setTokenizer(folder.getAbsolutePath());
+            qwen.setMaxTotalLen(512);
+            qwen.setMaxNewTokens(128);
+            qwen.setTemperature(0.000001f);
+            config.getFeatConfig().setFeatureDim(128);
+            config.getModelConfig().setQwen3Asr(qwen);
+            config.getModelConfig().setNumThreads(3);
+            config.getModelConfig().setDebug(false);
+            return new OfflineRecognizer(null,config);
+        }
         OfflineSenseVoiceModelConfig sense = new OfflineSenseVoiceModelConfig();
         sense.setModel(prefix+"model.int8.onnx");
         sense.setLanguage("auto");
@@ -65,6 +84,7 @@ final class VoiceEngine {
                 model=create(assets,folder);
                 Models.state.edit().remove("loading").apply();
             } catch (Exception | LinkageError e) {
+                clearModels();
                 Models.state.edit().putString("active","builtin").remove("loading").apply();
                 UI.post(()->android.widget.Toast.makeText(Models.app,"外部模型不可用，已回退到内置模型",
                         android.widget.Toast.LENGTH_LONG).show());
@@ -81,7 +101,7 @@ final class VoiceEngine {
             try {
                 AssetManager assets=Models.app.getAssets();
                 File folder="builtin".equals(id)?null:Models.store().verify(id);
-                if (model!=null) { model.release(); model=null; }
+                clearModels();
                 candidate=create(assets,folder);
                 short[] pcm=new short[RATE*LIMIT];
                 int n=sample(assets,pcm);
@@ -91,6 +111,7 @@ final class VoiceEngine {
                 ok=true;
             } catch(Exception | LinkageError e) {
                 if(candidate!=null) candidate.release();
+                if(model==null) clearModels();
             } finally {
                 boolean success=ok;
                 UI.post(()->done.accept(success));
@@ -102,14 +123,22 @@ final class VoiceEngine {
     private static String decode(OfflineRecognizer recognizer,short[] pcm,int n) {
         float[] samples=new float[n];
         for(int i=0;i<n;i++) samples[i]=pcm[i]/32768f;
+        try {
+            return infer(recognizer,samples);
+        } finally {
+            Arrays.fill(samples,0);
+        }
+    }
+
+    private static String infer(OfflineRecognizer recognizer,float[] samples) {
         OfflineStream stream=recognizer.createStream();
         try {
             stream.acceptWaveform(samples,RATE);
             recognizer.decode(stream);
-            return Session.clean(recognizer.getResult(stream).getText());
+            String text=Session.clean(recognizer.getResult(stream).getText());
+            return Session.speechText(text)?text:"";
         } finally {
             stream.release();
-            Arrays.fill(samples,0);
         }
     }
 
@@ -119,6 +148,7 @@ final class VoiceEngine {
     }
 
     static void warm(AssetManager assets) {
+        if (Cloud.enabled()) { UNLOAD.run(); return; }
         WORK.execute(() -> {
             try {
                 load(assets);
@@ -177,6 +207,7 @@ final class VoiceEngine {
     }
 
     static void run(AssetManager assets, Session session, long token, boolean demo, Listener listener) {
+        String route=demo ? "" : Cloud.snapshot();
         WORK.execute(() -> {
             if (!session.valid(token)) return;
             short[] pcm = new short[RATE * LIMIT];
@@ -186,11 +217,32 @@ final class VoiceEngine {
                 if (!session.valid(token)) return;
                 if (!demo && InputFixture.USE_SAMPLE && n >= RATE/3) n = sample(assets, pcm);
                 captured = true;
+                if (!route.isEmpty() && session.recording(token)) {
+                    session.finish(token,n/16,false);
+                    UI.post(()->listener.result(token,"","已到时限，未上传录音"));
+                    return;
+                }
                 session.finish(token, n/16, false);
                 UI.post(() -> listener.decoding(token));
                 if (!Session.voiced(pcm, n)) {
                     UI.post(() -> listener.result(token, "", "没听清，请再试一次"));
                     return;
+                }
+                if (!demo) Session.boost(pcm,n);
+                if (!route.isEmpty()) {
+                    try {
+                        String cloudText=Cloud.transcribe(route,pcm,n,()->session.valid(token));
+                        UI.post(()->listener.result(token,route.equals(Cloud.snapshot())?cloudText:"",
+                                !route.equals(Cloud.snapshot())?"设置已改变，已取消":cloudText.isEmpty()?"未听清":""));
+                        return;
+                    } catch(Exception e) {
+                        if (!session.valid(token)) return;
+                        if (!route.equals(Cloud.snapshot()) || !Cloud.fallback()) {
+                            UI.post(()->listener.result(token,"","云端不可用，请检查网络、密钥或余额"));
+                            return;
+                        }
+                        UI.post(()->android.widget.Toast.makeText(Models.app,"云端不可用，改用本机识别",android.widget.Toast.LENGTH_SHORT).show());
+                    }
                 }
                 OfflineRecognizer engine = load(assets);
                 if (!session.valid(token)) return;

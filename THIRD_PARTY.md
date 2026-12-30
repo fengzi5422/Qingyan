@@ -1,5 +1,9 @@
 # 第三方来源与许可
 
+另行下载的 [Qwen3-ASR-0.6B](https://huggingface.co/Qwen/Qwen3-ASR-0.6B) 由 Qwen 团队发布，采用 Apache-2.0。使用 [Wasser1462 的转换工具](https://github.com/Wasser1462/Qwen3-ASR-onnx)对应的 sherpa-onnx INT8 归档。轻言重新组织模型文件并签名，包内 NOTICE.txt 随附原许可全文，仓库见 docs/QWEN-NOTICE.txt。
+
+可选云端服务使用用户自行提供密钥的[硅基流动音频转写接口](https://docs.siliconflow.cn/docs/api/audio-transcriptions-post)，受提供方的计费与数据条款约束。产品不附带服务密钥，也不分发评测语料。
+
 轻言两个平台内置 **SenseVoiceSmall** 的 sherpa-onnx INT8 转换版本，模型由阿里巴巴 FunAudioLLM / FunASR 团队提供。Copyright © 2023 Alibaba Group. All rights reserved.
 
 - [SenseVoice](https://github.com/FunAudioLLM/SenseVoice) · [FunASR 模型开源协议](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE)

@@ -48,6 +48,39 @@ def test_atomic_install_verify_and_restore(tmp_path, trusted):
     assert store.active() == "builtin"
 
 
+def test_signed_qwen_pack_covers_all_weights_and_tokenizer(tmp_path, trusted):
+    folder = tmp_path / "assets"
+    folder.mkdir()
+    for file in (
+        "encoder.int8.onnx",
+        "decoder.int8.onnx",
+        "conv_frontend.onnx",
+        "vocab.json",
+        "merges.txt",
+        "tokenizer_config.json",
+    ):
+        (folder / file).write_bytes(b"test")
+    output = tmp_path / "qwen.qymodel"
+    package(trusted, folder, "qwen-1", output, "qwen1")
+    store = packs.Store(tmp_path / "models")
+    raw = output.read_bytes()
+    assert b"QYM2|qwen-1|qwen1|0.6.0|" in raw
+    for body in (raw[:-3], raw + b"!", raw[:-1] + b"!"):
+        with pytest.raises(ValueError):
+            store.install(BytesIO(body))
+    assert store.install(BytesIO(raw)) == "qwen-1"
+    dest = store.verify("qwen-1")
+    assert (dest / "vocab.json").read_bytes() == b"test"
+    assert (dest / "NOTICE.txt").stat().st_size > 10000
+    (dest / "model.int8.onnx").write_bytes(b"extra")
+    with pytest.raises(ValueError):
+        store.verify("qwen-1")
+    (dest / "model.int8.onnx").unlink()
+    (dest / "merges.txt").write_bytes(b"edit")
+    with pytest.raises(ValueError):
+        store.verify("qwen-1")
+
+
 def test_reject_engine_path_and_version(tmp_path, trusted):
     store = packs.Store(tmp_path / "models")
     sha = hashlib.sha256(b"a").hexdigest()

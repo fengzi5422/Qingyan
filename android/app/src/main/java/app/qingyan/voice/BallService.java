@@ -139,7 +139,7 @@ public final class BallService extends AccessibilityService implements VoiceEngi
         ui.removeCallbacks(dim);
         while (strip.getChildCount()>1) strip.removeViewAt(1);
         menu=false;
-        paint("说",INK);
+        paint(Cloud.enabled()?"云":"说",INK);
         ui.postDelayed(dim,3200);
     }
 
@@ -166,7 +166,7 @@ public final class BallService extends AccessibilityService implements VoiceEngi
         started=SystemClock.elapsedRealtime();
         ListeningService.active.extend();
         ball.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-        paint("聆听",GREEN);
+        paint(Cloud.enabled()?"云端":"聆听",GREEN);
         VoiceEngine.run(getAssets(),session,token,false,this);
     }
 
@@ -224,7 +224,7 @@ public final class BallService extends AccessibilityService implements VoiceEngi
 
     @Override public void level(long id,int millis,int peak) {
         if (session.recording(id) && !discard)
-            ball.setText("▂" + (peak>3500?"█":peak>500?"▅":"▂") + "▂\n"+millis/1000+"s");
+            ball.setText((Cloud.enabled()?"云端":"▂" + (peak>3500?"█":peak>500?"▅":"▂") + "▂")+"\n"+millis/1000+"s");
     }
 
     @Override public void decoding(long id) {

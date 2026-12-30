@@ -21,7 +21,7 @@ public final class PackTest {
         PackStore store=new PackStore(root.toFile(),key.getPublic());
         String digest=PackStore.hex(MessageDigest.getInstance("SHA-256").digest(new byte[]{97}));
         String body="QYM1|example-1|sv1|0.4.0|1|"+digest+"|1|"+digest;
-        String feed="QYF1|0.6.0|example-1|123|"+digest+"|models-example-1|0.4.0";
+        String feed="QYF1|0.7.0|example-1|123|"+digest+"|models-example-1|0.4.0";
         Updates update=new Updates(store,new ByteArrayInputStream(signed(key,feed)));
         assert update.upgrade && update.compatible;
         for(String bad:new String[]{feed.replace("models-example-1","../bad"),feed.replace("|123|","|9999999999|")}) {
@@ -51,6 +51,15 @@ public final class PackTest {
         File model=store.verify(name);
         Files.write(model.toPath().resolve("tokens.txt"),new byte[]{98});
         try { store.verify(name); throw new AssertionError(); } catch(IOException expected) {}
+        StringBuilder qwen=new StringBuilder("QYM2|qwen-1|qwen1|0.6.0");
+        byte[] payload=new byte[7];
+        for(int i=0;i<payload.length;i++) { qwen.append("|1|").append(digest); payload[i]=97; }
+        String id=store.install(new SequenceInputStream(new ByteArrayInputStream(signed(key,qwen.toString())),
+                new ByteArrayInputStream(payload)));
+        File dir=store.verify(id);
+        assert new File(dir,"tokenizer_config.json").isFile();
+        Files.write(dir.toPath().resolve("merges.txt"),new byte[]{98});
+        try { store.verify(id); throw new AssertionError(); } catch(IOException expected) {}
         System.out.println("PASS: signed packages, versions, allowed paths, corruption and truncation");
     }
 }

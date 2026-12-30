@@ -102,7 +102,7 @@ public final class MainActivity extends Activity implements VoiceBar.Host {
         enable=step("A","启用轻言语音",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
         choose=step("B","切换到轻言",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
         add(text(this,"输入框底部会出现语音条。上滑取消录音，点「换键盘」可返回原输入法。",13,MUTED,false),14);
-        TextView credit=text(this,"SenseVoiceSmall · 阿里巴巴 FunAudioLLM / FunASR\n由 sherpa-onnx 在本机识别，录音不保存。",12,MUTED,false);
+        TextView credit=text(this,"默认离线 · sherpa-onnx / SenseVoiceSmall\n启用硅基流动后，松开会发送录音。内置样本始终在本机识别。",12,MUTED,false);
         add(credit,16);
     }
 
