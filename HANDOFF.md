@@ -6,11 +6,11 @@
 
 ## 当前交付
 
-本地 0.6.0 成品在 dist，准备发布至 [GitHub Releases](https://github.com/fengzi5422/Qingyan/releases)。默认 SenseVoice 离线。新版模型中心可下载 Qwen3-ASR 0.6B INT8，用户也可自行选择硅基流动并提供密钥。Windows 入口仍为根目录的 `启动轻言.cmd`。交付状态以 [PROGRESS](PROGRESS.md) 最新一节为准。
+已在 [GitHub Releases](https://github.com/fengzi5422/Qingyan/releases/tag/v0.6.0) 发布 0.6.0，本地成品在 dist。默认 SenseVoice 离线。新版模型中心可下载 Qwen3-ASR 0.6B INT8，用户也可自行选择硅基流动并提供密钥。Windows 入口仍为根目录的 `启动轻言.cmd`。交付状态以 [PROGRESS](PROGRESS.md) 最新一节为准。
 
 ### 发布交接
 
-更新清单最低模型版本为 0.6.0。先按 [发布手册](docs/RELEASE.md) 验证源码包与五个附件，只推送公开分支和本次标签。优先在 ARM64 真机补验大模型内存、切换、方言和真实耳语。云端测试请使用获准的专用账号及非敏感语料。
+增强包最低应用版本为 0.6.0。五个附件、在线清单和断点恢复已验证，发布标签指向 `8353650`，不要移动该标签。后续按 [发布手册](docs/RELEASE.md) 构建。优先在 ARM64 真机补验大模型内存、切换、方言和真实耳语。云端测试请使用获准的专用账号及非敏感语料。
 
 构建和导出详见 [docs/RELEASE.md](docs/RELEASE.md)。本机 D 盘已有 Python 3.12、项目 .venv、JDK 21、SDK 36、Gradle 8.13 及模型。Android 源码在 android/app，两个平台的构建工具在 tools。后续覆盖安装必须复用本机 `.signing` 中的密钥与密码文件，建议加密离线备份，绝不能加入源码或共享压缩包。导出 ZIP 不含私钥。
 

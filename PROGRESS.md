@@ -1,5 +1,12 @@
 # 项目进度
 
+## 2026-12-30 · 第十二阶段 · GitHub 0.6.0 正式发布
+
+- [v0.6.0](https://github.com/fengzi5422/Qingyan/releases/tag/v0.6.0) 指向 `8353650`。公开分支和标签的 [Actions 检查一](https://github.com/fengzi5422/Qingyan/actions/runs/52752649415) 与 [检查二](https://github.com/fengzi5422/Qingyan/actions/runs/52752649074) 均通过。
+- APK、EXE、源码 ZIP、模型和校验文件在草稿及正式发布阶段均通过本地与 GitHub 的大小及 SHA-256 核对。五个匿名请求均返回 HTTP 206，抽查字节一致。公开更新清单验签成功。用轻言 Windows 更新模块从本地部分文件续传最后 1 MiB，校验整个包后成功导入并复验。
+- Android 16 专用模拟器临时调整为 4352 MiB，签名 APK 完成本地导入 Qwen、激活、自检回填和回退。结果见 [Android 验收](docs/ANDROID_TEST.md)。真实付费 API、ARM64 真机和更多方言仍待补测。
+- 发布后额外的区域样本重复计时与回归同时运行时，Windows 界面测试超出 3 秒。中止这轮重复计时，保持原阈值独立重跑，51 项 Python 测试、两组 Java 测试、Ruff 和差异检查全部通过。报告采用已完成的三模型完整对比和正式包 130 条复测。
+
 ## 2026-12-30 · 第十一阶段 · 0.6.0 发布候选
 
 - 两端新增 QYM2/qwen1 签名、验证、切换与回退，兼容 QYM1。增强包 987028138 字节，Windows 和 Java 安装器已对同一文件完成验签、导入与复核。正式增强包在 Windows 通过 50 条自然录音和 80 条压力样本复测，见 [评测](docs/ASR-EVAL.md)。

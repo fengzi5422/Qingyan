@@ -66,3 +66,11 @@ foreach ($suite in 'speech','regional','stress') {
 }
 & $py -m tools.bench_report
 ```
+
+复核实际应用路径时，把正式的 `qwen3-asr-06b-int8.qymodel` 放到 `dist`。使用公开验证文件安装到隔离测试目录，再运行增强路径。无需私钥。
+
+```powershell
+& $py -c "from qingyan.packs import Store; from pathlib import Path; Store('.cache/test06').install(Path('dist/qwen3-asr-06b-int8.qymodel').open('rb'))"
+& $py -m tools.bench enhanced speech
+& $py -m tools.bench enhanced stress
+```
