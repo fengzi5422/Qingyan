@@ -8,6 +8,8 @@
 
 ### 发布交接
 
+0.5.0 已在 GitHub 公开，标签对应 `85cb6fa`，两次发布工作流均成功。后续以 [PROGRESS](PROGRESS.md) 的第九阶段为准，优先在 ARM64 真机通过「模型中心」验证联网检查和下载，复测息屏与输入法兼容。模型包兼容格式和独立发布方法见 [发布手册](docs/RELEASE.md)。
+
 构建和导出详见 [docs/RELEASE.md](docs/RELEASE.md)。本机 D 盘已有 Python 3.12、项目 .venv、JDK 21、SDK 36、Gradle 8.13 及模型。Android 源码在 android/app，两个平台的构建工具在 tools。后续覆盖安装必须复用本机 `.signing` 中的密钥与密码文件，建议加密离线备份，绝不能加入源码或共享压缩包。导出 ZIP 不含私钥。
 
 公开仓库为 [fengzi5422/Qingyan](https://github.com/fengzi5422/Qingyan)，首次推送的 [GitHub Actions 检查](https://github.com/fengzi5422/Qingyan/actions/runs/52543114806) 已通过。后续优先用 Android 真机验收连续听写、焦点切换和语音识别准确度。
