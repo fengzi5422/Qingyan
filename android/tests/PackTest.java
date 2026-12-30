@@ -21,6 +21,13 @@ public final class PackTest {
         PackStore store=new PackStore(root.toFile(),key.getPublic());
         String digest=PackStore.hex(MessageDigest.getInstance("SHA-256").digest(new byte[]{97}));
         String body="QYM1|example-1|sv1|0.4.0|1|"+digest+"|1|"+digest;
+        String feed="QYF1|0.6.0|example-1|123|"+digest+"|models-example-1|0.4.0";
+        Updates update=new Updates(store,new ByteArrayInputStream(signed(key,feed)));
+        assert update.upgrade && update.compatible;
+        for(String bad:new String[]{feed.replace("models-example-1","../bad"),feed.replace("|123|","|9999999999|")}) {
+            try { new Updates(store,new ByteArrayInputStream(signed(key,bad))); throw new AssertionError(); }
+            catch(IOException expected) {}
+        }
         for (String bad:new String[]{body.replace("example-1","../bad"),body.replace("sv1","unknown"),
                 body.replace("0.4.0","9.0.0"),body.replace("example-1","builtin"),body.replace("|1|","|0|")}) {
             try {

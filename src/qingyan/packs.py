@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric import padding
 from .core import ROOT, VAR
 from .model import digest
 
-APP = "0.4.0"
+APP = "0.5.0"
 PUBLIC = ROOT / "updates" / "verify.der"
 ENTRIES = {"model.int8.onnx": 1024**3, "tokens.txt": 16 * 1024**2}
 MAX_SIZE = sum(ENTRIES.values()) + 2048

@@ -17,6 +17,9 @@ public final class ModelActivity extends Activity {
     private LinearLayout body,rows;
     private TextView status,active,open;
     private boolean busy;
+    private volatile boolean cancelled;
+    private TextView check,release,download,stop;
+    private Updates feed;
     private final Handler ui=new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle state) {
@@ -50,8 +53,64 @@ public final class ModelActivity extends Activity {
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),42);
         });
         add(open);
-        add(text(this,"仅接受轻言签名的 SenseVoice 模型包。导入后点选模型，样本自检通过才会切换。内置模型始终可用。",14,MUTED,false));
+        add(text(this,"仅接受轻言签名的 SenseVoice 模型包。导入后点选模型，通过样本自检才会切换。",14,MUTED,false));
+        add(text(this,"应用和模型更新",17,TEXT,true));
+        add(text(this,"仅点击检查或下载时访问 GitHub，不上传录音或文字。",14,MUTED,false));
+        check=button(this,"检查更新  ·  v"+PackStore.VERSION,this::checkNow);
+        release=button(this,"下载新版应用",()->{
+            if (feed==null || busy) return;
+            try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Updates.BASE+"/tag/v"+feed.app))); }
+            catch (android.content.ActivityNotFoundException e) { status.setText("请使用浏览器访问 GitHub Releases"); }
+        });
+        download=button(this,"下载模型",this::downloadNow);
+        stop=button(this,"取消下载",()->cancelled=true);
+        for(TextView v:new TextView[]{check,release,download,stop}) add(v);
+        release.setVisibility(View.GONE);
+        download.setVisibility(View.GONE);
+        stop.setVisibility(View.GONE);
         refresh("语音始终在本机识别");
+    }
+
+    private void checkNow() {
+        if (busy) return;
+        setBusy("正在向 GitHub 请求签名清单…");
+        FILES.execute(()->{
+            try {
+                Updates latest=Updates.check(Models.store());
+                ui.post(()->{
+                    feed=latest;
+                    release.setVisibility(feed.upgrade?View.VISIBLE:View.GONE);
+                    release.setText("打开 v"+feed.app+" 下载页");
+                    download.setText("下载 "+feed.id+"  ·  "+Math.round(feed.bytes/1048576.0)+" MiB");
+                    String message=feed.upgrade?"有新版应用。":"应用已是最新。";
+                    if(!feed.compatible) message+="请先升级应用。";
+                    else if(java.util.Arrays.asList(feed.store.installed()).contains(feed.id)) message+="推荐模型已安装。";
+                    else if(feed.id.equals("sensevoice-20240717")) message+="参考包与内置模型相同，无需重复下载。";
+                    else message+="有可下载的离线模型。";
+                    refresh(message);
+                });
+            } catch (Exception e) { ui.post(()->refresh("检查失败，请检查网络或稍后重试。")); }
+        });
+    }
+
+    private void downloadNow() {
+        if (busy || feed==null) return;
+        setBusy("正在连接 GitHub…");
+        stop.setVisibility(View.VISIBLE);
+        cancelled=false;
+        FILES.execute(()->{
+            try {
+                String name=feed.download(n->ui.post(()->status.setText(n==100?"正在校验…":"下载中  "+n+"%")),()->cancelled);
+                ui.post(()->refresh("已安装 "+name+"，点选即可切换"));
+            } catch(Exception e) {
+                ui.post(()->refresh(cancelled?"下载已暂停，再次下载可续传":"下载失败，请检查网络、空间或文件校验。"));
+            }
+        });
+    }
+
+    @Override protected void onDestroy() {
+        cancelled=true;
+        super.onDestroy();
     }
 
     private LinearLayout column() {
@@ -68,6 +127,8 @@ public final class ModelActivity extends Activity {
 
     private void setBusy(String message) {
         busy=true;
+        check.setEnabled(false);
+        ((ScrollView)body.getParent()).smoothScrollTo(0,0);
         open.setEnabled(false);
         status.setText(message);
     }
@@ -89,6 +150,10 @@ public final class ModelActivity extends Activity {
     private void refresh(String message) {
         if (isDestroyed()) return;
         busy=false;
+        check.setEnabled(true);
+        stop.setVisibility(View.GONE);
+        download.setVisibility(feed!=null && feed.compatible &&
+                !java.util.Arrays.asList(feed.store.installed()).contains(feed.id)?View.VISIBLE:View.GONE);
         open.setEnabled(true);
         status.setText(message);
         active.setText(Models.label(Models.active()));

@@ -1,15 +1,13 @@
-# 轻言 0.2.0
+# 轻言 0.5.0
 
-| 平台 | 直接下载 |
-| --- | --- |
-| Windows 10 / 11 x64 | [下载 EXE 便携版 · 219 MiB](https://github.com/fengzi5422/Qingyan/releases/download/v0.2.0/Qingyan-0.2.0-windows-x64.exe) |
-| Android 8.0 及以上，ARM64 或 x86_64 | [下载 APK 安装包 · 289 MiB](https://github.com/fengzi5422/Qingyan/releases/download/v0.2.0/Qingyan-0.2.0-android.apk) |
+[下载 Windows 便携版 EXE](https://github.com/fengzi5422/Qingyan/releases/download/v0.5.0/Qingyan-0.5.0-windows-x64.exe)　·　[下载 Android APK](https://github.com/fengzi5422/Qingyan/releases/download/v0.5.0/Qingyan-0.5.0-android.apk)
 
-安装包已内置模型。普通用户只需下载对应平台的文件，无需下载源码。
+**普通用户只下载对应平台的一个安装包即可。** 两端内置中文离线模型，不需要账号。识别全程在设备上完成。
 
-- Windows 10/11 x64 下载 EXE，双击后在输入框内按住 F8 说话。可改成鼠标右键或空格，Esc 取消。
-- Android 8.0+ 的 arm64-v8a 和 x86_64 设备下载 APK。打开轻言，按提示允许麦克风、启用并选中轻言语音。底部按住说话，向上滑动取消。
-- 两端内置阿里巴巴 FunAudioLLM / FunASR 团队的 SenseVoiceSmall 离线模型，使用 sherpa-onnx 进行本地识别，无需账号。Windows 发布包暂无代码签名。请核对 SHA256SUMS.txt。
-- Windows 已通过独立程序自检。安卓已在 Android 12 x86_64 模拟器验证安装、样本识别、输入法切换和跨应用文字操作。请在实际使用的手机和应用中先试说。
+- Android 13+ 新增悬浮球。允许麦克风，按应用引导启用「轻言悬浮输入」无障碍服务，返回首页开启本次悬浮输入。保留原键盘，点进普通输入框后按住「说」，松开输入，上滑取消。息屏或闲置 30 分钟自动关闭。Android 8+ 仍可使用语音键盘。
+- Windows 10/11 x64 默认用 F8，可改成鼠标右键或空格，Esc 取消。
+- 双端新增模型中心，支持本地导入、版本切换、样本自检和回退。主动检查更新时访问 GitHub，不上传录音或识别文字。附带的 sensevoice-20240717.qymodel 与内置模型同版，仅供验证，无需重复下载。
+- 从 v0.2.0 升级时，Android 覆盖安装，Windows 完全退出旧版再打开新版。APK 沿用原证书。EXE 尚无 Authenticode 签名，请对照 SHA256SUMS.txt。
+- 已在 Android 16 x86_64 模拟器使用样本验证跨应用回填和 Gboard 共存。ARM64 真机实声、第三方应用及不同厂商的兼容性仍待验证。自定义控件可能不接收文字。
 
-[使用说明与截图](https://github.com/fengzi5422/Qingyan#readme) · [SHA-256 校验清单](https://github.com/fengzi5422/Qingyan/releases/download/v0.2.0/SHA256SUMS.txt) · [第三方声明](https://github.com/fengzi5422/Qingyan/blob/v0.2.0/THIRD_PARTY.md)
+[使用说明](https://github.com/fengzi5422/Qingyan/blob/v0.5.0/README.md)　·　[第三方许可](https://github.com/fengzi5422/Qingyan/blob/v0.5.0/THIRD_PARTY.md)

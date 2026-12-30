@@ -6,8 +6,9 @@ from zipfile import ZipFile
 
 from .core import ROOT
 from .model import digest
+from .updates import parse
 
-SLUG = "Qingyan-0.4.0"
+SLUG = "Qingyan-0.5.0"
 
 
 def check_source(paths):
@@ -40,6 +41,8 @@ def check_source(paths):
             ".env",
         }:
             raise ValueError(f"不应进入源码包的文件 {entry}")
+        if p.suffix in {".qymodel", ".part"}:
+            raise ValueError("源码不能含模型包或下载缓存")
 
 
 def check_apk(paths):
@@ -66,6 +69,8 @@ def export():
     source = output / f"{SLUG}-source.zip"
     with ZipFile(apk) as package:
         check_apk(package.namelist())
+        if package.read("assets/verify.der") != (ROOT / "updates/verify.der").read_bytes():
+            raise ValueError("APK 模型验证身份错误")
         if package.testzip():
             raise ValueError("APK 数据校验失败")
     with exe.open("rb") as f:
@@ -76,7 +81,11 @@ def export():
         check_source(archive.namelist())
         if archive.testzip():
             raise ValueError("源码包校验失败")
-    sums = "".join(f"{digest(path)}  {path.name}\n" for path in (exe, apk, source))
+    feed = parse((ROOT / "updates/stable.txt").read_bytes())
+    model = output / (feed.name + ".qymodel")
+    if model.stat().st_size != feed.size or digest(model) != feed.sha:
+        raise ValueError("模型包与签名清单不符")
+    sums = "".join(f"{digest(path)}  {path.name}\n" for path in (exe, apk, source, model))
     (output / "SHA256SUMS.txt").write_text(sums, encoding="ascii", newline="\n")
     print(sums)
 

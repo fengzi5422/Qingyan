@@ -22,7 +22,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements-build.txt
 
 - Windows 工具生成单文件 EXE，独立进程只用系统 PATH，在隔离的数据目录中启动 Qt、注册禁用状态的全局按键钩子并识别内置中文样本。自检成功后自动退出。未配置 Authenticode 证书。
 - Android 工具准备官方 AAR 和模型，执行纯 Java 行为测试、Gradle 发布编译和 Lint Vital，使用 apksigner 签名并验证 16 KiB 对齐。依赖预热后可加 `--offline` 让 Gradle 仅使用缓存。仅运行 Java 测试可加 `--test-only`。
-- 输入法应用 ID 为 `app.qingyan.voice`，发布版 versionCode 为 2。每次新版需提升 versionCode，并同步修改 Gradle、两个 build 脚本和 `src/qingyan/release.py` 中的版本名。
+- 输入法应用 ID 为 `app.qingyan.voice`，0.5.0 发布版 versionCode 为 5。每次新版需提升 versionCode，并同步修改 Gradle、两个 build 脚本和 `src/qingyan/release.py`、`packs.py` 和 `PackStore.java` 中的版本名。
 - Windows 使用 PyInstaller，Android 通过 GitHub 官方 Release 下载 [sherpa-onnx 2.0.4](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4)。构建脚本验证 AAR 与模型摘要。Android 语音条基于 [Android 输入法接口](https://developer.android.com/develop/ui/views/touch-and-input/creating-input-method)。
 
 ## 保存 Android 签名
@@ -30,6 +30,20 @@ uv pip install --python .venv\Scripts\python.exe -r requirements-build.txt
 第一次构建时 `tools/build_android.py` 在本地生成 `.signing/qingyan.p12` 和 `.signing/password.txt`。**请将这两个文件一起加密离线备份**。密钥用于用户安装升级，换机应在构建前恢复。不要把项目工作目录整体打包、同步到共享盘或把签名材料提交到 Git。源码 ZIP 不包含这两个文件。仅从源码重新生成的密钥不能覆盖已有安装。
 
 0.2.0 发布证书的 SHA-256 指纹为 `e4b8dfb5ad84845c2b36ca58585039444eff7254893f5b7af561bef1359ea966`。
+
+## 应用与模型分别更新
+
+本版使用独立的模型发布私钥 `.signing/model-release.pem`，请和 APK 签名材料一起加密离线备份。Git 只保存验签用的公开文件 `updates/verify.der`。不得向 GitHub、CI、聊天窗口或日志传递签名材料。换机先恢复私钥，不重新初始化。普通开发者只构建 EXE、APK 或运行测试时无需模型私钥。
+
+在项目根目录运行，需已设置 PYTHONPATH。维护者发布前确认模型许可、来源、架构、分词表、语言及两端样本准确度，使用全新且唯一的小写模型 ID。不要给未经验证的外部数据签名。
+
+```powershell
+.\.venv\Scripts\python.exe tools\model_release.py --release 0.5.0 --id sensevoice-20240717 --source models\sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17
+```
+
+1. 命令生成 dist 内的模型包和 updates/stable.txt。应用首次发布用应用标签，后续**仅更新模型**可传 `--separate`，`--release` 仍填最新应用版本。将包作为名为 `models-<id>` 标签的独立 GitHub Release 附件，标为非最新应用版本。检查附件后将新清单提交到 main，已安装的 0.5.0 用户下次主动检查即可获取。
+2. 使用 HTTPS 拉取签名清单，仅接受本项目的固定下载路径。文件采用两行头部，第一行为 Base64 签名，第二行为 ASCII 字段，换行用 LF。模型包后接 ONNX 和 tokens 原始字节，两个长度与摘要均在签名范围内。检查清单的应用版本、模型 ID、包长度、摘要、资源标签和最低版本。使用系统或库提供的 SHA256withRSA 验签。
+3. 仅支持现有 sv1 适配器。更换推理框架时，先实现和测试适配器，升级应用版本和兼容性规则，再发布模型。发布后需在 Windows 和 Android 各测试一次从旧版覆盖升级、离线启动、模型中心手动检查、下载断点恢复、签名拒绝、切换与回退。不要将网络请求加入识别线程。
 
 ## 导出资料
 
@@ -41,18 +55,19 @@ $env:PYTHONPATH = "$PWD\src"
 Get-FileHash dist\*.exe,dist\*.apk,dist\*.zip -Algorithm SHA256
 ```
 
-导出工具检查 Git 文件清单、APK 资产和两种 ABI、EXE 文件头，并用 git archive 从 HEAD 生成源码 ZIP，最后写入 `dist/SHA256SUMS.txt`。只分发以下四个文件。
+导出工具检查 Git 文件清单、APK 资产和两种 ABI、EXE 文件头，并用 git archive 从 HEAD 生成源码 ZIP，最后写入 `dist/SHA256SUMS.txt`。本次仅分发以下五个文件。
 
 | 文件 | 用途 |
 | --- | --- |
-| Qingyan-0.2.0-windows-x64.exe | Windows 便携版 |
-| Qingyan-0.2.0-android.apk | Android 签名安装包 |
-| Qingyan-0.2.0-source.zip | 不含模型、签名材料、缓存的源码 |
-| SHA256SUMS.txt | 三个文件的校验值 |
+| Qingyan-0.5.0-windows-x64.exe | Windows 便携版 |
+| Qingyan-0.5.0-android.apk | Android 签名安装包 |
+| Qingyan-0.5.0-source.zip | 不含模型、签名材料、缓存的源码 |
+| sensevoice-20240717.qymodel | 可选参考模型，与内置模型同权重 |
+| SHA256SUMS.txt | 以上四个文件的校验值 |
 
 ## 发布到 GitHub
 
-仓库为 [fengzi5422/Qingyan](https://github.com/fengzi5422/Qingyan)，默认分支为 `main`。发布前核对 `git remote -v`、`git status -sb` 和 `gh auth status`。请先检查版本号、提交身份、工作流结果、[第三方声明](../THIRD_PARTY.md) 和四个附件的校验值。
+仓库为 [fengzi5422/Qingyan](https://github.com/fengzi5422/Qingyan)，默认分支为 `main`。发布前核对 `git remote -v`、`git status -sb` 和 `gh auth status`。请先检查版本号、提交身份、工作流结果、[第三方声明](../THIRD_PARTY.md) 和五个附件的校验值。
 
 首次发布使用的工作区保留了两份历史。本地 `github-main` 跟踪 `origin/main`。本地原始 `main` 和 `v0.2.0` 含有个人邮箱，不应上传。公开版本与本地原始版本的文件树完全相同。请勿在这个工作区执行 `git push --all`、`git push --tags` 或镜像推送。新克隆的仓库直接使用公开的 `main` 分支。
 
@@ -70,7 +85,7 @@ git tag -a "v$version" -m "轻言 $version"
 if ($LASTEXITCODE) { throw '请检查标签' }
 git push --atomic origin HEAD:refs/heads/main "refs/tags/v$version"
 if ($LASTEXITCODE) { throw '请检查推送结果' }
-gh release create "v$version" --repo $repo --verify-tag --draft --title "轻言 $version" --notes-file docs/RELEASE_NOTES.md "dist/Qingyan-$version-windows-x64.exe" "dist/Qingyan-$version-android.apk" "dist/Qingyan-$version-source.zip" dist/SHA256SUMS.txt
+gh release create "v$version" --repo $repo --verify-tag --draft --title "轻言 $version" --notes-file docs/RELEASE_NOTES.md "dist/Qingyan-$version-windows-x64.exe" "dist/Qingyan-$version-android.apk" "dist/Qingyan-$version-source.zip" dist/sensevoice-20240717.qymodel dist/SHA256SUMS.txt
 ```
 
 核对草稿的附件名称、大小和 GitHub 返回的 SHA-256，确认下载地址与 README 一致后再发布。用未登录的请求验证 APK、EXE 是否可下载。仓库内的工作流只运行源码检查，不接收签名文件，也不会自动上传安装包。

@@ -1,10 +1,14 @@
 # 系统架构
 
-两端共享离线模型及校验来源，运行时互不依赖。无需网络服务。Windows 独立版从 PyInstaller 资源目录加载模型，用户数据写入 LocalAppData。Android 从 APK 的 assets 直接加载相同模型。
+两端共享离线模型及校验来源，运行时互不依赖。语音识别无需网络服务。Windows 独立版从 PyInstaller 资源目录加载模型，用户数据写入 LocalAppData。Android 从 APK 的 assets 直接加载相同模型。
 
-## Windows
+## 模型与更新
 
 两端模型管理使用同一签名格式。目录为 Windows 用户数据下的 models、Android 的 noBackupFilesDir/models。模型包只包含固定名称的权重和分词表。按签名清单校验版本、引擎、大小和 SHA-256，在同一文件系统临时目录验完再改名。切换时使用随程序提供的中文样本试跑，成功后保存所选 ID。冷加载校验失败会恢复内置模型。
+
+- `updates.py` 与 `Updates.java` 仅在用户手动操作后访问 GitHub。版本清单和模型包分别验签，下载中断保留按摘要命名的部分文件。可续传时检查返回范围，完整下载后再校验整个包。在线更新不接收录音、文本或用户设置。应用更新仅引导用户进入对应版本的 GitHub 下载页。
+
+## Windows
 
 - `core.py` 放置无系统依赖的长按状态机、目标窗口身份、文本清理和配置持久化。
 - `model.py` 校验上游压缩包，仅解包指定文件。模型目录位于项目的 models 下。

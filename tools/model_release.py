@@ -47,6 +47,7 @@ def main():
     parser.add_argument("--source", type=Path)
     parser.add_argument("--id")
     parser.add_argument("--release")
+    parser.add_argument("--separate", action="store_true", help="使用独立的 models-<id> 发布标签")
     args = parser.parse_args()
     if args.init:
         if PUBLIC.exists():
@@ -83,8 +84,12 @@ def main():
     package(key, args.source, args.id, output)
     feed = ROOT / "updates" / "stable.txt"
     feed.parent.mkdir(exist_ok=True)
+    tag = "models-" + args.id if args.separate else "v" + args.release
     feed.write_bytes(
-        sign(key, f"QYF1|{args.release}|{args.id}|{output.stat().st_size}|{digest(output)}")
+        sign(
+            key,
+            f"QYF1|{args.release}|{args.id}|{output.stat().st_size}|{digest(output)}|{tag}|0.4.0",
+        )
     )
     print("已生成数据包与签名清单", output.name)
 

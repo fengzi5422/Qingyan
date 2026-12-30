@@ -4,16 +4,31 @@
 
 ## 下载安装
 
-[**下载 Windows EXE**](https://github.com/fengzi5422/Qingyan/releases/download/v0.2.0/Qingyan-0.2.0-windows-x64.exe)　·　[**下载 Android APK**](https://github.com/fengzi5422/Qingyan/releases/download/v0.2.0/Qingyan-0.2.0-android.apk)　·　[全部版本](https://github.com/fengzi5422/Qingyan/releases)
+[**下载 Windows EXE**](https://github.com/fengzi5422/Qingyan/releases/download/v0.5.0/Qingyan-0.5.0-windows-x64.exe)　·　[**下载 Android APK**](https://github.com/fengzi5422/Qingyan/releases/download/v0.5.0/Qingyan-0.5.0-android.apk)　·　[全部版本](https://github.com/fengzi5422/Qingyan/releases)
 
-| 平台 | 版本 0.2.0 | 使用方式 |
+| 平台 | 版本 0.5.0 | 使用方式 |
 | --- | --- | --- |
-| Windows 10/11 x64 | `Qingyan-0.2.0-windows-x64.exe`，约 219 MiB | 单文件，双击启动，无需 Python。 |
-| Android 8.0 及以上，arm64-v8a 或 x86_64 | `Qingyan-0.2.0-android.apk`，约 289 MiB | 安装后打开「轻言」，按屏幕引导完成设置。 |
+| Windows 10/11 x64 | `Qingyan-0.5.0-windows-x64.exe` | 单文件，双击启动，无需 Python。 |
+| Android 8.0 及以上，arm64-v8a 或 x86_64 | `Qingyan-0.5.0-android.apk` | 安装后打开「轻言」，按屏幕引导完成设置。 |
 
-APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系统可能提示未知发布者。请从可信来源获取文件，并使用 [SHA-256 校验清单](https://github.com/fengzi5422/Qingyan/releases/download/v0.2.0/SHA256SUMS.txt) 对照校验值。
+APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系统可能提示未知发布者。请从可信来源获取文件，并使用 [SHA-256 校验清单](https://github.com/fengzi5422/Qingyan/releases/download/v0.5.0/SHA256SUMS.txt) 对照校验值。
+
+从 v0.2.0 升级只需手动更新一次。Windows 从托盘退出旧版再运行新版，Android 直接用同一签名的新版覆盖安装，保留设置。以后在「模型中心」里主动检查更新。
 
 ## Android 手机
+
+### 悬浮球模式 · Android 13 及以上
+
+1. 打开轻言，允许麦克风。点「无障碍输入服务」阅读说明，在系统中启用「轻言悬浮输入」。该授权可选，不想授权可直接使用下方语音键盘。
+2. 返回轻言点「本次悬浮输入」的「开启」。允许通知后，可点击通知结束本次使用。息屏或闲置 30 分钟会停止，下一次需从轻言重新开启。
+3. 保留原来的键盘，点击普通文本框。按住「说」，等出现聆听反馈后说话，松开插入光标处。在录音中上滑约 50 dp 后松开可取消。想移动悬浮球，触碰后立即拖动。
+4. 轻点展开菜单。系统提交接口没有成功回执，如果目标应用没有显示文字，可在同一输入框内于 30 秒内选择「复制上句」自行粘贴。应用不会替你点发送。
+
+<img src="docs/ball-settings.png" alt="正式版在系统设置搜索框中显示悬浮球" width="270"> <img src="docs/ball.png" alt="Android 16 调试包保留 Gboard，样本文字插入 ab 和 cd 之间" width="270">
+
+系统提供的无障碍授权涉及敏感能力。应用通过输入连接获取编辑器类型、光标变化并提交文字，不请求页面节点树、截图或全局按键。可在系统设置撤销。若侧载 APK 被系统限制，请先核对来源与签名并阅读 [Android 受限设置说明](https://support.google.com/android/answer/12623953?hl=zh-Hans)。部分厂商、安全控件、自定义编辑器及网页可能不支持该方式。悬浮模式仍需更多 ARM64 实机验证。
+
+### 语音键盘模式 · Android 8 及以上
 
 1. 打开轻言。点击「样本自检」可先用内置中文音频测试识别，无需打开麦克风。
 2. 根据引导允许麦克风，在系统输入法管理页启用「轻言语音」，再回到轻言点「去切换」，选中该输入法。
@@ -22,11 +37,18 @@ APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系
 
 <img src="docs/android.png" alt="安卓首次设置与试写" width="300"> <img src="docs/ime.png" alt="安卓系统搜索框中的轻言语音键盘" width="300">
 
-轻言按 Android 输入法方式工作，只在键盘区域显示。APK 只申请麦克风权限，无网络、无障碍或跨应用悬浮窗权限。切换输入框、收起键盘或移动光标会取消正在处理的输入。系统标记的密码框停用语音。请避免在敏感字段内使用。真机表现受系统输入法策略、麦克风和内存影响。
+切换输入框或移动光标会取消正在处理的输入。系统标记的密码框停用语音，请避免在敏感字段内使用。真机表现受系统输入法策略、麦克风和内存影响。
+
+## 双端模型中心
+
+- 首次使用无需联网。Windows 主面板底部或 Android 首页右上角打开「模型中心」。程序不在启动时联网检查。点击检查更新后从 GitHub 下载签名清单，显示应用更新入口和可兼容的模型。应用由用户下载安装，模型支持断点续传。
+- 离线设备可从发布页下载 `.qymodel` 后导入。签名、大小及 SHA-256 校验通过后，选择已安装的版本并运行切换。轻言先用内置样本自检，成功后才记住选择。保留旧模型，可随时选回内置模型。
+- `sensevoice-20240717.qymodel` 是与内置权重相同的参考包，无需重复下载。下载并导入时请至少预留约 500 MB。只接受轻言签名的兼容 SenseVoice 模型包，普通 ONNX 文件不能直接导入。
+- APK 新增网络权限用于用户主动发起的更新。语音识别、音量计算和模型自检均在设备本地完成，更新请求不包含录音、转写或输入框内容。网络不可用不影响听写。
 
 ## Windows 电脑
 
-1. 双击 **Qingyan-0.2.0-windows-x64.exe**，等待出现「就绪」。首次启动需要一点时间解包模型。源码版可使用 **启动轻言.cmd**。
+1. 双击 **Qingyan-0.5.0-windows-x64.exe**，等待出现「就绪」。首次启动需要一点时间解包模型。源码版可使用 **启动轻言.cmd**。
 2. 第一次可按住面板里的 **按住试说**。松开后只在「最近一次」显示文字，方便检查麦克风和识别效果。
 3. 打开记事本，点击空白区域。按住 **F8** 等浮窗出现，试说“明天下午三点开会”，松开后保持光标不动，直到文字出现。录音期间按 **Esc** 取消。
 4. 在「触发按键」里可改成鼠标右键、中键、两个侧键、空格或 F1 至 F12。选项立即保存。按住达到阈值后才打开麦克风，建议看到「正在聆听」再开口。

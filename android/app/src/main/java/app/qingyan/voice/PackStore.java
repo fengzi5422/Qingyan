@@ -8,7 +8,7 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 
 /** Data-only format. Trust only signed metadata and two fixed paths with bounded sizes. */
 final class PackStore {
-    static final String VERSION="0.4.0";
+    static final String VERSION="0.5.0";
     static final long MAX_SIZE=1090519040L+2048;
     static final String[] FILES={"model.int8.onnx","tokens.txt"};
     final File root;

@@ -10,8 +10,11 @@ if sys.platform != "win32":
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication
 
+from qingyan import updates
+from qingyan.center import Center
 from qingyan.core import Settings, Target
 from qingyan.model import MODELS
+from qingyan.packs import Store
 from qingyan.panel import Panel
 from qingyan.speech import load_wav
 
@@ -33,6 +36,28 @@ def until(app, condition, timeout=12):
         app.processEvents()
         time.sleep(0.01)
     assert condition()
+
+
+def test_manual_update_and_model_choice(tmp_path, monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    calls = []
+
+    def check():
+        calls.append(True)
+        return updates.Feed("1.0.0", "demo", 1234, "0" * 64, "v1.0.0", "0.4.0")
+
+    monkeypatch.setattr(updates, "check", check)
+    dialog = Center(None, Store(tmp_path))
+    try:
+        assert not calls and dialog.combo.currentData() == "builtin"
+        dialog.check.click()
+        until(app, lambda: not dialog.busy)
+        assert calls == [True] and not dialog.download.isHidden() and not dialog.release.isHidden()
+        dialog.use.click()
+        assert dialog.choice == "builtin"
+    finally:
+        dialog.pool.shutdown()
+        dialog.close()
 
 
 @pytest.mark.model

@@ -1,10 +1,10 @@
 # 交接
 
-本地新增 Android 13+ 悬浮输入和双端模型管理，调试版验收见 [安卓测试](docs/ANDROID_TEST.md)。不要发布调试 APK。下一阶段接入在线更新。维护者须同时离线备份 .signing 内的模型签名私钥，源码仅携带公开验证文件。
+本地新增 Android 13+ 悬浮输入和双端模型管理，调试版验收见 [安卓测试](docs/ANDROID_TEST.md)。不要发布调试 APK。维护者须同时离线备份 .signing 内的模型签名私钥，源码仅携带公开验证文件。
 
 ## 当前交付
 
-当前版本 0.2.0。Windows 和 Android 已在 [GitHub Releases](https://github.com/fengzi5422/Qingyan/releases/tag/v0.2.0) 发布，首次构建工作区的 `dist/` 保留已核验的原件。普通用户直接取 EXE 或 APK。开发时 Windows 入口仍为根目录的 `启动轻言.cmd`。先读 [README](README.md) 和 [PROGRESS](PROGRESS.md)。
+当前版本 0.5.0。Windows 和 Android 成品在 dist，发布入口为 [GitHub Releases](https://github.com/fengzi5422/Qingyan/releases/tag/v0.5.0)。普通用户直接取 EXE 或 APK。模型中心可按需检查更新，首次随附的是内置同版本参考包。开发时 Windows 入口仍为根目录的 `启动轻言.cmd`。先读 [README](README.md) 和 [PROGRESS](PROGRESS.md)。
 
 ### 发布交接
 

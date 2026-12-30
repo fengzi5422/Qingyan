@@ -12,6 +12,8 @@ from qingyan.release import check_apk, check_source
         "models/tokens.txt",
         "var/settings.json",
         "scratch/device.wav",
+        "data.qymodel",
+        "cache.part",
         ".env",
         ".venv/Scripts/python.exe",
     ],
