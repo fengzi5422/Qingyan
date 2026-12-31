@@ -27,3 +27,5 @@ local.properties
 *.qymodel
 cloud.bin
 cloud.tmp
+sf-compare.bin
+sf-compare.tmp

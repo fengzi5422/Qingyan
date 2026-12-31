@@ -1,5 +1,11 @@
 # 项目进度
 
+## 2026-12-31 · 第十三阶段 · 硅基流动实测
+
+- 通过 Windows 识别模块对比两款本地引擎与两个硅基流动 ASR 接口。实测 72 条公开样本，各云端模型 71 个成功响应，另有一次失败、一次状态未确认。中断后保留请求记录，仅继续未提交的样本。一次性加密文件已删除。
+- 四路共有 66 条带台词和 4 条纯笑声可比，结果与口径见 [实测报告](docs/ASR-CLOUD.md) 和 [CSV](docs/ASR-CLOUD.csv)。TeleSpeechASR 总 CER 最低，本地 Qwen 带笑说话最优，本地 SenseVoice 最快。真实耳语样本仅三条。
+- Python 58 项、Java 两组、Ruff 静态与格式检查通过。评测仅增加工具与文档，应用仍为 0.6.0，未更改用户设置、默认模式或发布附件。
+
 ## 2026-12-30 · 第十二阶段 · GitHub 0.6.0 正式发布
 
 - [v0.6.0](https://github.com/fengzi5422/Qingyan/releases/tag/v0.6.0) 指向 `8353650`。公开分支和标签的 [Actions 检查一](https://github.com/fengzi5422/Qingyan/actions/runs/52752649415) 与 [检查二](https://github.com/fengzi5422/Qingyan/actions/runs/52752649074) 均通过。
