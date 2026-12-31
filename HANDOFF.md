@@ -1,6 +1,6 @@
 # 交接
 
-0.7.0 三种模式开发与离线测试完成。[录音处理回归](docs/ASR-07.md) 记录了测试范围和阈值限制。发布前核对 0.7.0 构建结果和签名清单，保留 0.6.0 的增强包，勿提交本机素材。
+0.7.0 已发布。[录音处理回归](docs/ASR-07.md) 记录了测试范围和阈值限制。下一步补验升级后的 Android 试写和切换，详见 [Android 验收](docs/ANDROID_TEST.md)。保留 0.6.0 的增强包，勿提交本机素材。
 
 上次工作为 [云端和本地四模型评测](docs/ASR-CLOUD.md)。两款本地以中断后完整轮次为准，云端断点续测跳过已经提交的请求。项目缓存仍在时，可用报告末尾的汇总命令直接复核，不必再调用收费 API。后续需重点补测真实耳语、自然苦笑与 Android 真机网络延迟。
 
@@ -10,11 +10,11 @@
 
 ## 当前交付
 
-已在 [GitHub Releases](https://github.com/fengzi5422/Qingyan/releases/tag/v0.6.0) 发布 0.6.0，本地成品在 dist。默认 SenseVoice 离线。新版模型中心可下载 Qwen3-ASR 0.6B INT8，用户也可自行选择硅基流动并提供密钥。Windows 入口仍为根目录的 `启动轻言.cmd`。交付状态以 [PROGRESS](PROGRESS.md) 最新一节为准。
+已在 [GitHub Releases](https://github.com/fengzi5422/Qingyan/releases/tag/v0.7.0) 发布 0.7.0，本地成品在 dist。默认极速模式在本机运行 SenseVoice。高精度模式可下载 Qwen3-ASR 0.6B INT8。云端轻量模式需用户自己提供硅基流动密钥，首次推荐 TeleSpeechASR。Windows 入口仍为根目录的 `启动轻言.cmd`。交付状态以 [PROGRESS](PROGRESS.md) 最新一节为准。
 
 ### 发布交接
 
-增强包最低应用版本为 0.6.0。五个附件、在线清单和断点恢复已验证，发布标签指向 `8353650`，不要移动该标签。后续按 [发布手册](docs/RELEASE.md) 构建。优先在 ARM64 真机补验大模型内存、切换、方言和真实耳语。云端测试请使用获准的专用账号及非敏感语料。
+增强包最低应用版本为 0.6.0。五个附件已核对，v0.7.0 发布标签指向 `32ac478`，不要移动该标签。后续按 [发布手册](docs/RELEASE.md) 构建。优先在 ARM64 真机补验大模型内存、切换、方言和真实耳语。云端测试请使用获准的专用账号及非敏感语料。
 
 构建和导出详见 [docs/RELEASE.md](docs/RELEASE.md)。本机 D 盘已有 Python 3.12、项目 .venv、JDK 21、SDK 36、Gradle 8.13 及模型。Android 源码在 android/app，两个平台的构建工具在 tools。后续覆盖安装必须复用本机 `.signing` 中的密钥与密码文件，建议加密离线备份，绝不能加入源码或共享压缩包。导出 ZIP 不含私钥。
 

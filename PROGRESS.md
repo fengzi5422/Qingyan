@@ -1,5 +1,11 @@
 # 项目进度
 
+## 2026-12-31 · 第十五阶段 · GitHub 0.7.0 正式发布
+
+- [v0.7.0](https://github.com/fengzi5422/Qingyan/releases/tag/v0.7.0) 指向 `32ac478`，已列为最新正式版。[标签检查](https://github.com/fengzi5422/Qingyan/actions/runs/52911325215) 和 [主分支检查](https://github.com/fengzi5422/Qingyan/actions/runs/52952005936) 通过。发布复核时，65 项 Python 测试、两组 Java 测试、Ruff 和 Git 差异检查通过。
+- 草稿及公开阶段分别检查五个附件的名称、长度和 SHA-256。匿名请求均返回 HTTP 206，抽查字节匹配。公开清单验签成功，用 Windows 更新模块续传增强包最后 1 MiB，完整校验、导入和复验通过。已安装 0.6.0 同名模型的用户无需重复下载。
+- Windows 便携 EXE 自检通过，未做代码签名。Android 正式 APK 沿用原证书，签名、对齐及 Android 16 x86_64 模拟器从 0.6.0 覆盖升级通过。宿主内存不足导致模拟器系统界面不稳定，升级后试写、语言与模式切换仍需补测，见 [Android 验收](docs/ANDROID_TEST.md)。本轮未在 ARM64 真机或真实付费云端复测。
+
 ## 2026-12-31 · 第十四阶段 · 三模式和语音处理
 
 - 两端开发版本 0.7.0，默认极速，支持本地高精度和自备密钥的云端轻量。选择云端时推荐 TeleSpeechASR，原索引和用户选择均保留。Qwen 使用原签名包和摘要。

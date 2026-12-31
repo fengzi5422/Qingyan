@@ -9,6 +9,6 @@
 - **云端轻量模式** 需要在「模型中心」填写自己的硅基流动 API Key 并同意启用。首次推荐 TeleSpeechASR，保留原有用户的选择。松开后上传录音，可能产生费用。切回本地会清除密钥。
 - 录音在本机自动增益、抑制稳定底噪并过滤明显的纯笑声。实测 4 段纯笑声拦截 3 段，68 段含台词语音均未被过滤。整句重复笑声可能被过滤，真实耳语和部分方言仍需复核。详见[本地回归报告](https://github.com/fengzi5422/Qingyan/blob/v0.7.0/docs/ASR-07.md)。
 
-Android 沿用原发布签名。Windows EXE 无代码签名，可用本页 SHA256SUMS.txt 核对下载。Android ARM64 真机与新版云端付费请求未复测。
+Android 沿用原发布签名。Windows EXE 无代码签名，可用本页 SHA256SUMS.txt 核对下载。Android 16 x86_64 模拟器已由 0.6.0 覆盖升级。受宿主机内存限制，升级后的试写和模式切换未完成验收。ARM64 真机和新版云端付费请求未复测。
 
 [使用说明](https://github.com/fengzi5422/Qingyan/blob/v0.7.0/README.md)　·　[第三方许可](https://github.com/fengzi5422/Qingyan/blob/v0.7.0/THIRD_PARTY.md)
