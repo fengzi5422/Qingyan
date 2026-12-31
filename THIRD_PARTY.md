@@ -1,5 +1,7 @@
 # 第三方来源与许可
 
+内置 [CED-Tiny](https://huggingface.co/mispeech/ced-tiny) 用于本地笑声识别，采用 [sherpa-onnx 发布的 INT8 版](https://github.com/k2-fsa/sherpa-onnx/releases/tag/audio-tagging-models)。随包附带 Apache-2.0 许可，见 docs/CED-NOTICE.txt。
+
 另行下载的 [Qwen3-ASR-0.6B](https://huggingface.co/Qwen/Qwen3-ASR-0.6B) 由 Qwen 团队发布，采用 Apache-2.0。使用 [Wasser1462 的转换工具](https://github.com/Wasser1462/Qwen3-ASR-onnx)对应的 sherpa-onnx INT8 归档。轻言重新组织模型文件并签名，包内 NOTICE.txt 随附原许可全文，仓库见 docs/QWEN-NOTICE.txt。
 
 可选云端服务使用用户自行提供密钥的[硅基流动音频转写接口](https://docs.siliconflow.cn/docs/api/audio-transcriptions-post)，受提供方的计费与数据条款约束。产品不附带服务密钥，也不分发评测语料。

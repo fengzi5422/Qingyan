@@ -17,7 +17,7 @@ def setup(tmp_path, monkeypatch):
     path = tmp_path / "test.qymodel"
     package(key, tmp_path, "example-1", path)
     body = path.read_bytes()
-    line = f"QYF1|0.7.0|example-1|{len(body)}|{hashlib.sha256(body).hexdigest()}|models-example-1|0.4.0"
+    line = f"QYF1|0.8.0|example-1|{len(body)}|{hashlib.sha256(body).hexdigest()}|models-example-1|0.4.0"
     return key, body, line
 
 
@@ -34,7 +34,7 @@ def test_feed_limits_and_compatibility(setup):
         sign(key, line) + b"!",
         sign(key, line).replace(b"example-1", b"example-2"),
         sign(key, line.replace("models-example-1", "../other")),
-        sign(key, line.replace("0.7.0", "x")),
+        sign(key, line.replace("0.8.0", "x")),
         sign(key, line.replace(f"|{len(body)}|", "|9999999999|")),
     ]:
         with pytest.raises(ValueError):

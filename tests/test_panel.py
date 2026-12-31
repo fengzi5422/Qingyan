@@ -50,6 +50,13 @@ def test_manual_update_and_model_choice(tmp_path, monkeypatch):
     dialog = Center(None, Store(tmp_path))
     try:
         assert not calls and dialog.combo.currentData() == "builtin"
+        assert "极速" in dialog.combo.currentText()
+        assert "高精度" in dialog.combo.itemText(dialog.combo.findData("qwen3-asr-06b-int8"))
+        assert "云端轻量" in dialog.remote.text()
+        assert "TeleSpeechASR" in dialog.remote.text()
+        dialog.combo.setCurrentIndex(dialog.combo.findData("qwen3-asr-06b-int8"))
+        assert not dialog.use.isEnabled() and not calls
+        dialog.combo.setCurrentIndex(0)
         dialog.check.click()
         until(app, lambda: not dialog.busy)
         assert calls == [True] and not dialog.download.isHidden() and not dialog.release.isHidden()
@@ -58,6 +65,52 @@ def test_manual_update_and_model_choice(tmp_path, monkeypatch):
     finally:
         dialog.pool.shutdown()
         dialog.close()
+
+
+def test_mode_opt_in_preserves_existing_provider_and_offline_removes_key(tmp_path):
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QComboBox, QLineEdit, QPushButton
+
+    from qingyan import cloud
+
+    app = QApplication.instance() or QApplication([])
+    store = Store(tmp_path / "models")
+    path = tmp_path / "cloud.bin"
+    for existing in (None, cloud.Option(cloud.MODELS[0], "test-previous")):
+        cloud.save(path, existing)
+        dialog = Center(None, store)
+        seen = []
+
+        def fill(existing=existing, seen=seen):
+            prompt = app.activeModalWidget()
+            model = prompt.findChild(QComboBox)
+            key = prompt.findChild(QLineEdit)
+            seen.append((model.currentText(), key.text(), key.echoMode()))
+            if not existing:
+                key.setText("test-current")
+            for b in prompt.findChildren(QPushButton):
+                if "同意" in b.text():
+                    b.click()
+                    break
+            if prompt.isVisible():
+                prompt.reject()
+
+        try:
+            QTimer.singleShot(0, fill)
+            dialog.settings()
+            expected = existing or cloud.Option("TeleAI/TeleSpeechASR", "test-current")
+            assert seen == [(expected.model, "", QLineEdit.EchoMode.Password)]
+            assert cloud.read(path) == expected
+        finally:
+            dialog.pool.shutdown()
+            dialog.close()
+        offline = Center(None, store)
+        try:
+            offline.use.click()
+            assert offline.choice == "builtin" and not path.exists()
+        finally:
+            offline.pool.shutdown()
+            offline.close()
 
 
 def test_cloud_mode_never_warms_local_and_honors_cancel(tmp_path, monkeypatch):

@@ -28,7 +28,7 @@ final class Cloud {
 
     static String snapshot() { return prefs().getString("id",""); }
     static boolean enabled() { return !snapshot().isEmpty(); }
-    static int index() { return prefs().getInt("index",0); }
+    static int index() { return prefs().getInt("index",CloudAudio.DEFAULT); }
     static boolean fallback() { return prefs().getBoolean("fallback",false); }
     static boolean wifiOnly() { return prefs().getBoolean("wifi",true); }
 
@@ -111,7 +111,7 @@ final class Cloud {
                 }
                 Object text=new JSONObject(output.toString("UTF-8")).get("text");
                 if (!(text instanceof String)) throw new IOException();
-                return Session.clean((String)text);
+                return Session.speechText((String)text)?Session.clean((String)text):"";
             }
         } finally {
             java.util.Arrays.fill(data,(byte)0);

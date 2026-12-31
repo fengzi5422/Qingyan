@@ -20,6 +20,8 @@ from PySide6.QtWidgets import (
 from . import cloud, updates
 from .packs import APP
 
+QWEN = "qwen3-asr-06b-int8"
+
 
 class Center(QDialog):
     done = Signal(object)
@@ -39,18 +41,35 @@ class Center(QDialog):
         self.setMinimumWidth(432)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 22, 24, 22)
-        layout.setSpacing(14)
+        layout.setSpacing(10)
         self.heading = QLabel(
-            "当前使用  ·  " + ("硅基流动云端" if self.option else self.label(store.active()))
+            "当前使用  ·  "
+            + (
+                "云端轻量 · " + self.option.model.split("/")[-1]
+                if self.option
+                else self.label(store.active())
+            )
         )
         self.heading.setObjectName("heading")
         layout.addWidget(self.heading)
+        layout.addWidget(QLabel("本地离线  ·  不上传录音"))
         self.combo = QComboBox()
         layout.addWidget(self.combo)
+        self.detail = QLabel()
+        self.detail.setWordWrap(True)
+        layout.addWidget(self.detail)
         self.use = self.button(
             "切回本地并删除密钥" if self.option else "使用所选离线模型", self.choose
         )
-        self.button("硅基流动  ·  云端识别设置", self.settings)
+        self.combo.currentIndexChanged.connect(self.update_mode)
+        self.remote = self.button(
+            "云端轻量  ·  "
+            + (self.option.model.split("/")[-1] if self.option else "TeleSpeechASR")
+            + "  ›",
+            self.settings,
+        )
+        layout.addWidget(QLabel("硅基流动  ·  自备 API Key，启用后上传录音，可能收费"))
+        layout.addWidget(QLabel("模型和应用更新"))
         self.open = self.button("导入本地 .qymodel 文件", self.pick)
         self.cancelled = Event()
         self.feed = None
@@ -67,9 +86,7 @@ class Center(QDialog):
         self.download.hide()
         self.cancel.hide()
         self.progress.connect(lambda n: self.note.setText(f"下载中  {n}%    中断后可继续下载"))
-        self.note = QLabel(
-            "默认本地离线。检查更新可下载签名的增强模型。仅主动启用硅基流动后会发送语音。"
-        )
+        self.note = QLabel("本机自动增益、稳态降噪和纯笑声过滤已开启。")
         self.note.setWordWrap(True)
         self.note.setTextFormat(Qt.TextFormat.PlainText)
         layout.addWidget(self.note)
@@ -84,17 +101,34 @@ class Center(QDialog):
 
     @staticmethod
     def label(name):
-        if name == "qwen3-asr-06b-int8":
-            return "Qwen3-ASR 0.6B · 增强"
-        return "内置 SenseVoice" if name == "builtin" else name
+        if name == QWEN:
+            return "高精度 · Qwen3-ASR 0.6B"
+        return "极速 · SenseVoice" if name == "builtin" else name
 
     def refresh(self, name):
+        self.installed = set(self.store.installed())
         self.combo.clear()
-        for item in ["builtin", *self.store.installed()]:
-            self.combo.addItem(self.label(item), item)
+        for item in ["builtin", QWEN, *sorted(self.installed - {QWEN})]:
+            suffix = "  ·  待下载" if item == QWEN and item not in self.installed else ""
+            self.combo.addItem(self.label(item) + suffix, item)
         self.combo.setCurrentIndex(max(0, self.combo.findData(name)))
+        self.update_mode()
+
+    def update_mode(self):
+        name = self.combo.currentData()
+        missing = name == QWEN and QWEN not in self.installed
+        self.use.setEnabled(not self.busy and not missing)
+        if missing:
+            hint = "点下方「检查应用和模型更新」再下载或导入增强包。请预留 2.2 GB 空间。"
+        elif name == QWEN:
+            hint = "适合方言、地域口音和带笑听写。自动识别语言，占用更多内存。"
+        else:
+            hint = "适合日常短句。可在主面板指定中文或粤语，减少方言被误判为外语的情况。"
+        self.detail.setText(hint)
 
     def choose(self):
+        if not self.use.isEnabled():
+            return
         if self.option:
             try:
                 cloud.save(self.cloud_path, None)
@@ -107,7 +141,7 @@ class Center(QDialog):
 
     def settings(self):
         dialog = QDialog(self)
-        dialog.setWindowTitle("硅基流动 · 可选云端识别")
+        dialog.setWindowTitle("云端轻量 · 硅基流动")
         layout = QVBoxLayout(dialog)
         layout.setSpacing(14)
         dialog.setMinimumWidth(390)
@@ -118,6 +152,7 @@ class Center(QDialog):
         layout.addWidget(note)
         models = QComboBox()
         models.addItems(cloud.MODELS)
+        models.setCurrentText(cloud.DEFAULT)
         key = QLineEdit()
         key.setEchoMode(QLineEdit.EchoMode.Password)
         key.setPlaceholderText(
@@ -194,6 +229,7 @@ class Center(QDialog):
         self.cancel.hide()
         for b in self.findChildren(QPushButton):
             b.setEnabled(True)
+        self.update_mode()
         if isinstance(result, updates.Feed):
             self.feed = result
             self.release.setVisible(result.upgrade)
@@ -220,7 +256,7 @@ class Center(QDialog):
             self.refresh(result)
             if self.feed and self.feed.name == result:
                 self.download.hide()
-            self.note.setText("已校验并安装。点击「使用所选模型」完成切换。")
+            self.note.setText("已校验并安装。确认上方所选的离线模式即可切换。")
 
     def reject(self):
         if not self.busy:

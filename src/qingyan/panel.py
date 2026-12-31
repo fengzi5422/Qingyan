@@ -114,7 +114,7 @@ class Panel(QWidget):
         header.addWidget(symbol)
         header.addSpacing(3)
         header.addWidget(label("轻言", "name"))
-        header.addWidget(label("本地语音输入"))
+        header.addWidget(label("按住说话"))
         header.addStretch()
         self.pause_button = button("暂停快捷键", "pause")
         self.pause_button.clicked.connect(self.toggle_pause)
@@ -309,7 +309,7 @@ class Panel(QWidget):
     def load_engine(self):
         if self.option:
             self.engine = None
-            self.info.setText("硅基流动  ·  " + self.option.model.split("/")[-1] + "  ·  云端")
+            self.info.setText("硅基流动  ·  " + self.option.model.split("/")[-1] + "  ·  云端轻量")
             self.info.setToolTip("松开后录音发送至硅基流动")
             self.idle()
             return
@@ -483,7 +483,7 @@ class Panel(QWidget):
             return
         if kind in ("model", "switch"):
             self.engine = data
-            self.info.setText(Center.label(self.store.active()) + "  ·  CPU 离线识别")
+            self.info.setText(Center.label(self.store.active()) + "  ·  本地离线")
             self.info.setToolTip("语音只在本机识别")
             self.pause_button.setText("恢复快捷键" if self.paused else "暂停快捷键")
             self.idle()

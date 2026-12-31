@@ -20,7 +20,7 @@ import android.widget.TextView;
 
 public final class MainActivity extends Activity implements VoiceBar.Host {
     private LinearLayout content;
-    private TextView mic, enable, choose, access, start;
+    private TextView mic, enable, choose, access, start, mode;
     private static java.lang.ref.WeakReference<MainActivity> screen=new java.lang.ref.WeakReference<>(null);
     private VoiceBar bar;
     private EditText result;
@@ -51,7 +51,8 @@ public final class MainActivity extends Activity implements VoiceBar.Host {
         header.addView(button(this,"模型中心  ›",()->startActivity(new Intent(this,ModelActivity.class))));
         add(header,0);
         add(text(this,"按住说话，松手输入",24,TEXT,true),24);
-        add(text(this,"在下方试说，或用内置样本体验离线识别。",14,MUTED,false),5);
+        mode=text(this,"",14,GREEN,true);
+        add(mode,5);
         bar=new VoiceBar(this,this);
         add(bar,14);
         // When the system keyboard is visible, keep only its push-to-talk control.
@@ -180,6 +181,7 @@ public final class MainActivity extends Activity implements VoiceBar.Host {
 
     @Override protected void onResume() {
         super.onResume();
+        mode.setText(Models.mode()+(Cloud.enabled()?"  ·  松开发送录音":"  ·  本地离线"));
         screen=new java.lang.ref.WeakReference<>(this);
         refresh();
         bar.bind(false);

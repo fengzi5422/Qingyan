@@ -4,14 +4,14 @@
 
 ## 下载安装
 
-[**下载 Windows EXE**](https://github.com/fengzi5422/Qingyan/releases/download/v0.6.0/Qingyan-0.6.0-windows-x64.exe)　·　[**下载 Android APK**](https://github.com/fengzi5422/Qingyan/releases/download/v0.6.0/Qingyan-0.6.0-android.apk)　·　[全部版本](https://github.com/fengzi5422/Qingyan/releases)
+[**下载 Windows EXE**](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/Qingyan-0.7.0-windows-x64.exe)　·　[**下载 Android APK**](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/Qingyan-0.7.0-android.apk)　·　[全部版本](https://github.com/fengzi5422/Qingyan/releases)
 
-| 平台 | 版本 0.6.0 | 使用方式 |
+| 平台 | 版本 0.7.0 | 使用方式 |
 | --- | --- | --- |
-| Windows 10/11 x64 | `Qingyan-0.6.0-windows-x64.exe` | 单文件，双击启动，无需 Python。 |
-| Android 8.0 及以上，arm64-v8a 或 x86_64 | `Qingyan-0.6.0-android.apk` | 安装后打开「轻言」，按屏幕引导完成设置。 |
+| Windows 10/11 x64 | `Qingyan-0.7.0-windows-x64.exe` | 单文件，双击启动，无需 Python。 |
+| Android 8.0 及以上，arm64-v8a 或 x86_64 | `Qingyan-0.7.0-android.apk` | 安装后打开「轻言」，按屏幕引导完成设置。 |
 
-APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系统可能提示未知发布者。请从可信来源获取文件，并使用 [SHA-256 校验清单](https://github.com/fengzi5422/Qingyan/releases/download/v0.6.0/SHA256SUMS.txt) 对照校验值。
+APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系统可能提示未知发布者。请从可信来源获取文件，并使用 [SHA-256 校验清单](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/SHA256SUMS.txt) 对照校验值。
 
 从 v0.2.0 升级只需手动更新一次。Windows 从托盘退出旧版再运行新版，Android 直接用同一签名的新版覆盖安装，保留设置。以后在「模型中心」里主动检查更新。
 
@@ -39,24 +39,36 @@ APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系
 
 切换输入框或移动光标会取消正在处理的输入。系统标记的密码框停用语音，请避免在敏感字段内使用。真机表现受系统输入法策略、麦克风和内存影响。
 
+## 三种识别模式
+
+| 模式 | 适用场景 | 如何开启 |
+| --- | --- | --- |
+| 极速 · 本地离线 | 日常短句，低延迟 | 首次使用默认开启，内置 SenseVoiceSmall |
+| 高精度 · 本地离线 | 方言、地域口音、带笑说话 | 在模型中心下载或导入 Qwen3-ASR 0.6B 后切换 |
+| 云端轻量 · 硅基流动 | 设备内存有限，接受联网听写 | 自备 API Key 并明确同意上传，首次推荐 TeleSpeechASR |
+
+**主要说中文或粤语时**，极速模式可在 Windows 主面板的「识别语言」或 Android 模型中心的「极速语言」指定中文或粤语。混用多种语言时保留自动识别。高精度与云端模式自动判断语言。
+
+三种模式都先在设备上调节轻声音量、抑制稳定背景噪声、过滤疑似纯笑声。分类不确定时优先保留人声。带笑说话尽量保留，整句重复的“哈哈哈”也可能被过滤。真实耳语、远场杂音和部分方言仍容易出错。详见 [0.7.0 本地回归](docs/ASR-07.md) 和 [上一版四模型对比](docs/ASR-CLOUD.md)。
+
 ## 双端模型中心
 
 - 首次使用无需联网。Windows 主面板底部或 Android 首页右上角打开「模型中心」。程序不在启动时联网检查。点击检查更新后从 GitHub 下载签名清单，显示应用更新入口和可兼容的模型。应用由用户下载安装，模型支持断点续传。
 - 离线设备可从发布页下载 `.qymodel` 后导入。签名、大小及 SHA-256 校验通过后，选择已安装的版本并运行切换。轻言先用内置样本自检，成功后才记住选择。保留旧模型，可随时选回内置模型。
-- **增强离线**　点击「检查更新」下载 [Qwen3-ASR 0.6B INT8](https://github.com/fengzi5422/Qingyan/releases/download/v0.6.0/qwen3-asr-06b-int8.qymodel)，完成后手动切换。下载约 941 MiB，安装时预留 2.2 GB 存储。Android 会在可用内存不足约 2.1 GiB 时拒绝加载。内置模型可随时选回。仅支持签名的兼容包。
-- **如何选择**　短句、低配置设备优先内置 SenseVoice。方言、低音量、带笑或嘈杂时可试增强包，语言自动判断。Windows 同机 155 条自然语音的合计字错误率从 13.62% 降至 10.73%，耗时增加。不同方言表现有差异，详见[逐组实测](docs/ASR-EVAL.md)。更新请求不包含音频、转写或输入框内容。
+- **高精度离线**　点击「检查更新」下载 [Qwen3-ASR 0.6B INT8](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/qwen3-asr-06b-int8.qymodel)，完成后手动切换。下载约 941 MiB，安装时预留 2.2 GB 存储。Android 会在可用内存不足约 2.1 GiB 时拒绝加载。内置模型可随时选回。仅支持签名的兼容包。
+- **从 0.6.0 升级**　沿用原来的模型和已确认的云端设置。已安装同名 Qwen 包的用户不必重下。更新请求不包含音频、转写或输入框内容。
 - **从 0.5.0 升级**　先更新应用，原有模型继续可用。增强模型要求 0.6.0 或更高版本。今后兼容权重可直接在模型中心更新。
 
 ## 可选的硅基流动云端识别
 
-1. 打开「模型中心 → 硅基流动 · 云端识别设置」，在设备上填自己的 API Key，选择 SenseVoiceSmall 或 TeleSpeechASR。确认同意后才启用。切勿把 Key 发到聊天或 Issue。
+1. 打开「模型中心 → 云端轻量」，在设备上填自己的 API Key，选择 SenseVoiceSmall 或 TeleSpeechASR。确认同意后才启用。切勿把 Key 发到聊天或 Issue。
 2. 启用后，按住录音、松开后通过 HTTPS 将录音发送给硅基流动，包含面板试说、悬浮球和语音键盘。悬浮球显示「云」，录音状态有云端提示。使用前了解[接口及供应商条款](https://docs.siliconflow.cn/docs/api/audio-transcriptions-post)，可能收取费用。应用不发送输入框正文或剪贴板内容。请勿听写敏感信息。
 3. Android 默认只在 Wi-Fi 时发送。可选失败后用所选本地模型重试一次，不会自动重发云端请求。按住时取消或云端录音超时均不发送，已发出的请求无法撤回。本地模式失败不会转云端，内置自检始终本地运行。
 4. Windows 使用当前用户 DPAPI，Android 使用 Keystore 和 AES-GCM 加密保存密钥。在模型中心选择切回本地会删除已保存的密钥。仅使用离线模式无需注册或填 Key。
 
 ## Windows 电脑
 
-1. 双击 **Qingyan-0.6.0-windows-x64.exe**，等待出现「就绪」。首次启动需要一点时间解包模型。源码版可使用 **启动轻言.cmd**。
+1. 双击 **Qingyan-0.7.0-windows-x64.exe**，等待出现「就绪」。首次启动需要一点时间解包模型。源码版可使用 **启动轻言.cmd**。
 2. 第一次可按住面板里的 **按住试说**。松开后只在「最近一次」显示文字，方便检查麦克风和识别效果。
 3. 打开记事本，点击空白区域。按住 **F8** 等浮窗出现，试说“明天下午三点开会”，松开后保持光标不动，直到文字出现。录音期间按 **Esc** 取消。
 4. 在「触发按键」里可改成鼠标右键、中键、两个侧键、空格或 F1 至 F12。选项立即保存。按住达到阈值后才打开麦克风，建议看到「正在聆听」再开口。

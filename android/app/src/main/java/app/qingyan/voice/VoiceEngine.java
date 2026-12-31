@@ -6,6 +6,9 @@ import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.os.Handler;
 import android.os.Looper;
+import com.k2fsa.sherpa.onnx.AudioEvent;
+import com.k2fsa.sherpa.onnx.AudioTagging;
+import com.k2fsa.sherpa.onnx.AudioTaggingConfig;
 import com.k2fsa.sherpa.onnx.OfflineRecognizer;
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig;
 import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig;
@@ -28,8 +31,49 @@ final class VoiceEngine {
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
     private static OfflineRecognizer model;
+    private static AudioTagging classifier;
+
+    private static boolean pureLaughter(AssetManager assets, short[] pcm, int n) {
+        int parts=AudioFront.parts(n);
+        if(parts==0) return false;
+        try {
+            if(classifier==null) {
+                AudioTaggingConfig config=new AudioTaggingConfig();
+                config.getModel().setCed("ced/model.int8.onnx");
+                config.getModel().setNumThreads(2);
+                config.getModel().setDebug(false);
+                config.setLabels("ced/class_labels_indices.csv");
+                config.setTopK(32);
+                classifier=new AudioTagging(assets,config);
+            }
+            for(int p=0;p<parts;p++) {
+                int start=p*n/parts,end=(p+1)*n/parts;
+                float[] x=new float[end-start];
+                OfflineStream stream=classifier.createStream();
+                try {
+                    for(int i=start;i<end;i++) x[i-start]=pcm[i]/32768f;
+                    stream.acceptWaveform(x,RATE);
+                    double voice=0,laugh=0;
+                    for(AudioEvent event:classifier.compute(stream,32)) {
+                        int i=event.getIndex();
+                        if((i>=0 && i<=5) || i==15) voice=Math.max(voice,event.getProb());
+                        if(i>=16 && i<=21) laugh=Math.max(laugh,event.getProb());
+                    }
+                    if(!AudioFront.onlyLaugh(laugh,voice)) return false;
+                } finally {
+                    Arrays.fill(x,0);
+                    stream.release();
+                }
+            }
+            return true;
+        } catch(RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     private static void clearModels() {
         if (model!=null) { model.release(); model=null; }
+        if(classifier!=null) { classifier.release(); classifier=null; }
     }
     private static final Runnable UNLOAD = () -> WORK.execute(() -> {
         clearModels();
@@ -41,7 +85,7 @@ final class VoiceEngine {
         void result(long token, String text, String error);
     }
 
-    private static OfflineRecognizer create(AssetManager assets, File folder) {
+    private static OfflineRecognizer create(AssetManager assets, File folder, int language) {
         String prefix=folder==null?"":folder.getAbsolutePath()+File.separator;
         OfflineRecognizerConfig config = new OfflineRecognizerConfig();
         if (folder!=null && new File(folder,"conv_frontend.onnx").isFile()) {
@@ -64,7 +108,7 @@ final class VoiceEngine {
         }
         OfflineSenseVoiceModelConfig sense = new OfflineSenseVoiceModelConfig();
         sense.setModel(prefix+"model.int8.onnx");
-        sense.setLanguage("auto");
+        sense.setLanguage(Models.LANGUAGES[language]);
         sense.setUseInverseTextNormalization(true);
         config.getModelConfig().setSenseVoice(sense);
         config.getModelConfig().setTokens(prefix+"tokens.txt");
@@ -81,7 +125,7 @@ final class VoiceEngine {
                 if (Models.state.contains("loading")) throw new IOException();
                 File folder=Models.store().verify(id);
                 if (!Models.state.edit().putString("loading",id).commit()) throw new IOException();
-                model=create(assets,folder);
+                model=create(assets,folder,Models.language());
                 Models.state.edit().remove("loading").apply();
             } catch (Exception | LinkageError e) {
                 clearModels();
@@ -90,11 +134,11 @@ final class VoiceEngine {
                         android.widget.Toast.LENGTH_LONG).show());
             }
         }
-        if (model==null) model=create(assets,null);
+        if (model==null) model=create(assets,null,Models.language());
         return model;
     }
 
-    static void switchTo(String id,Consumer<Boolean> done) {
+    static void switchTo(String id,int language,Consumer<Boolean> done) {
         WORK.execute(()->{
             OfflineRecognizer candidate=null;
             boolean ok=false;
@@ -102,11 +146,11 @@ final class VoiceEngine {
                 AssetManager assets=Models.app.getAssets();
                 File folder="builtin".equals(id)?null:Models.store().verify(id);
                 clearModels();
-                candidate=create(assets,folder);
+                candidate=create(assets,folder,language);
                 short[] pcm=new short[RATE*LIMIT];
                 int n=sample(assets,pcm);
                 if (decode(candidate,pcm,n).isEmpty()) throw new IOException();
-                Models.select(id);
+                Models.select(id,language);
                 model=candidate;
                 ok=true;
             } catch(Exception | LinkageError e) {
@@ -228,7 +272,12 @@ final class VoiceEngine {
                     UI.post(() -> listener.result(token, "", "没听清，请再试一次"));
                     return;
                 }
-                if (!demo) Session.boost(pcm,n);
+                AudioFront.prepare(pcm,n);
+                if (pureLaughter(assets,pcm,n)) {
+                    UI.post(()->listener.result(token,"","只听到笑声，未输入"));
+                    return;
+                }
+                if (!session.valid(token)) return;
                 if (!route.isEmpty()) {
                     try {
                         String cloudText=Cloud.transcribe(route,pcm,n,()->session.valid(token));

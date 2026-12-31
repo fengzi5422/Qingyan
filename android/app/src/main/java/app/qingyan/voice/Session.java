@@ -40,31 +40,38 @@ final class Session {
     }
 
     static boolean speechText(String text) {
-        return clean(text).codePoints().anyMatch(Character::isLetterOrDigit);
+        String value=clean(text);
+        String compact=value.replaceAll("[^\\p{L}\\p{N}]","");
+        if(compact.isEmpty() || compact.matches("(?i)[哈呵嘻嘿]{3,}|(?:ha|he|hi){3,}")) return false;
+        return !value.matches("(?i)[\\[【（(](笑声|笑聲|大笑|笑|laughter|laughing)[\\]】）)]\\s*[。.!！]?");
     }
 
     static boolean voiced(short[] samples, int count) {
-        if (count < 2400) return false;
-        long[] levels=new long[count/320];
-        for (int start = 0; start + 320 <= count; start += 320) {
-            long energy = 0;
-            for (int i = start; i < start + 320; ++i) energy += samples[i] * samples[i];
-            levels[start/320]=energy;
+        if(count<2400) return false;
+        long[] levels=AudioFront.powers(samples,count);
+        long floor=levels[levels.length/5], high=levels[levels.length-4];
+        if(high<1.8*floor) {
+            for(int i=0;i<count;i++) if(320L*samples[i]*samples[i]>9*floor) return false;
         }
-        java.util.Arrays.sort(levels);
-        double threshold=Math.max(320*10*10,Math.min(320*50*50,5.76*levels[levels.length/5]));
-        return levels[levels.length-4]>threshold;
+        return high>Math.max(320*5*5,Math.min(320*50*50,5.76*floor));
     }
 
     static void boost(short[] samples,int count) {
+        long[] sorted=AudioFront.powers(samples,count);
+        if(sorted.length<4) return;
         long energy=0;
+        for(int i=0;i<sorted.length-1;i++) energy+=sorted[i];
+        if(energy==0) return;
+        double gain=Math.min(48,393.216/Math.sqrt(energy/(320.0*(sorted.length-1))));
+        if(gain<=1) return;
         int peak=0;
-        for (int i=0;i<count;i++) {
-            energy+=samples[i]*samples[i];
-            peak=Math.max(peak,Math.abs((int)samples[i]));
+        for(int i=0;i<count;i++) peak=Math.max(peak,Math.abs((int)samples[i]));
+        boolean limit=peak*gain>0.95*32768;
+        for(int i=0;i<count;i++) {
+            double y=samples[i]*gain/32768;
+            if(limit && Math.abs(y)>0.85)
+                y=Math.copySign(0.85+0.14*Math.tanh((Math.abs(y)-0.85)/0.14),y);
+            samples[i]=(short)Math.round(y*32768);
         }
-        if (peak==0 || peak>=31130) return;
-        double gain=Math.min(24,Math.min(393.216/Math.sqrt(energy/(double)count),31129.0/peak));
-        if(gain>1) for(int i=0;i<count;i++) samples[i]=(short)Math.round(samples[i]*gain);
     }
 }

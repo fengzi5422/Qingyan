@@ -5,10 +5,10 @@ from pathlib import PurePosixPath
 from zipfile import ZipFile
 
 from .core import ROOT
-from .model import digest
+from .model import CED_FILES, digest
 from .updates import parse
 
-SLUG = "Qingyan-0.6.0"
+SLUG = "Qingyan-0.7.0"
 
 
 def check_source(paths):
@@ -48,6 +48,8 @@ def check_source(paths):
 
 def check_apk(paths):
     required = {"assets/model.int8.onnx", "assets/tokens.txt", "assets/THIRD_PARTY.md"}
+    required.update({"assets/ced/" + f for f in CED_FILES})
+    required.add("assets/CED-NOTICE.txt")
     for abi in ("arm64-v8a", "x86_64"):
         required.update(
             f"lib/{abi}/{lib}" for lib in ("libonnxruntime.so", "libsherpa-onnx-jni.so")

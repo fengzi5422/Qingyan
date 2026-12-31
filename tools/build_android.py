@@ -10,13 +10,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from qingyan.model import MODELS, digest, setup
+from qingyan.model import MODELS, digest, setup, setup_tagger
 
 ANDROID = ROOT / "android"
 CACHE = ROOT / ".cache/android"
 AAR = "sherpa-onnx-2.0.4.aar"
 SHA = "1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc"
-DEST = ROOT / "dist/Qingyan-0.6.0-android.apk"
+DEST = ROOT / "dist/Qingyan-0.7.0-android.apk"
 
 
 def checked(*args, **kwargs):
@@ -24,6 +24,7 @@ def checked(*args, **kwargs):
 
 
 def prepare():
+    setup_tagger()
     CACHE.mkdir(parents=True, exist_ok=True)
     lib = CACHE / AAR
     if not lib.is_file() or digest(lib) != SHA:
@@ -59,6 +60,7 @@ def tests():
         "-d",
         CACHE,
         ANDROID / "app/src/main/java/app/qingyan/voice/Session.java",
+        ANDROID / "app/src/main/java/app/qingyan/voice/AudioFront.java",
         ANDROID / "app/src/main/java/app/qingyan/voice/CloudAudio.java",
         ANDROID / "app/src/main/java/app/qingyan/voice/BallPolicy.java",
         ANDROID / "tests/PolicyTest.java",

@@ -30,6 +30,9 @@ def test_git_source_can_contain_wrapper():
 
 def test_android_package_requires_model_and_both_abis():
     base = [
+        "assets/ced/model.int8.onnx",
+        "assets/ced/class_labels_indices.csv",
+        "assets/CED-NOTICE.txt",
         "assets/model.int8.onnx",
         "assets/tokens.txt",
         "assets/THIRD_PARTY.md",

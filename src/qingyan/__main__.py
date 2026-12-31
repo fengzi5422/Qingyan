@@ -9,7 +9,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from .core import VAR
-from .model import MODELS
+from .model import MODELS, tagged_assets
 from .panel import Panel
 from .speech import load_wav
 
@@ -90,7 +90,7 @@ def run():
             elif panel.phase == "idle" and panel.hooks.ready.is_set():
                 timer.stop()
                 result = panel.engine.decode(*load_wav(MODELS / "test_wavs/zh.wav"))
-                if "早上9点" not in result:
+                if "早上9点" not in result or not tagged_assets():
                     log.error("Offline sample check failed")
                     app.exit(3)
                     return

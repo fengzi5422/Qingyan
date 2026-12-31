@@ -18,7 +18,7 @@ public final class ModelActivity extends Activity {
     private TextView status,active,open;
     private boolean busy;
     private volatile boolean cancelled;
-    private TextView check,release,download,stop;
+    private TextView check,release,download,stop,language,remote;
     private Updates feed;
     private final Handler ui=new Handler(Looper.getMainLooper());
 
@@ -46,9 +46,15 @@ public final class ModelActivity extends Activity {
         add(box);
         status=text(this,"",14,GREEN,true);
         add(status);
-        add(button(this,"硅基流动  ·  云端识别设置",this::cloudSettings));
-        add(text(this,"已安装的离线模型",17,TEXT,true));
+        add(text(this,"离线模式",17,TEXT,true));
         rows=column(); add(rows);
+        language=button(this,"",this::languageSettings);
+        add(language);
+        add(text(this,"极速适合日常短句。高精度适合方言和带笑说话，语言自动判断。",14,MUTED,false));
+        remote=button(this,"",this::cloudSettings);
+        add(remote);
+        add(text(this,"硅基流动需自备 API Key，启用后上传录音，可能收费。",14,MUTED,false));
+        add(text(this,"录音在本机自动增益、抑制稳定底噪、过滤纯笑声。",14,MUTED,false));
         open=button(this,"导入 .qymodel 文件",()->{
             if (!busy) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),42);
@@ -70,6 +76,18 @@ public final class ModelActivity extends Activity {
         download.setVisibility(View.GONE);
         stop.setVisibility(View.GONE);
         refresh(Cloud.enabled()?"松开发送录音。切回本地将删除密钥。":"本机离线识别，不上传录音");
+    }
+
+    private void languageSettings() {
+        if(busy || Cloud.enabled() || !"builtin".equals(Models.active())) return;
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("极速模式 · 识别语言")
+            .setSingleChoiceItems(Models.NAMES,Models.language(),(dialog,index)->{
+                dialog.dismiss();
+                if(index==Models.language()) return;
+                setBusy("正在本机试用所选语言…");
+                VoiceEngine.switchTo("builtin",index,ok->refresh(ok?"已应用语言设置":"语言切换失败，保留原设置"));
+            }).setNegativeButton("取消",null).show();
     }
 
     private void cloudSettings() {
@@ -98,7 +116,7 @@ public final class ModelActivity extends Activity {
         ScrollView scroll=new ScrollView(this);
         scroll.addView(panel);
         android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(this)
-                .setTitle("硅基流动 · 云端识别").setView(scroll)
+                .setTitle("云端轻量 · 硅基流动").setView(scroll)
                 .setNegativeButton("取消",null)
                 .setPositiveButton("同意并启用",(d,which)->{
                     String secret=key.getText().toString().trim();
@@ -129,7 +147,7 @@ public final class ModelActivity extends Activity {
             return;
         }
         setBusy("正在等待语音任务结束并用内置样本自检…");
-        VoiceEngine.switchTo(id,ok->refresh(ok?"已切换至本机离线模型":"切换失败，请检查模型和可用内存。增强模型需约 2.1 GiB 空闲内存。"));
+        VoiceEngine.switchTo(id,Models.language(),ok->refresh(ok?"已切换至本机离线模型":"切换失败，请检查模型和可用内存。增强模型需约 2.1 GiB 空闲内存。"));
     }
 
     private void checkNow() {
@@ -149,6 +167,8 @@ public final class ModelActivity extends Activity {
                     else if(feed.id.equals("sensevoice-20240717")) message+="参考包与内置模型相同，无需重复下载。";
                     else message+="有可下载的离线模型。";
                     refresh(message);
+                    if(download.getVisibility()==View.VISIBLE)
+                        download.post(()->((ScrollView)body.getParent()).smoothScrollTo(0,download.getTop()));
                 });
             } catch (Exception e) { ui.post(()->refresh("检查失败，请检查网络或稍后重试。")); }
         });
@@ -214,11 +234,20 @@ public final class ModelActivity extends Activity {
                 !java.util.Arrays.asList(feed.store.installed()).contains(feed.id)?View.VISIBLE:View.GONE);
         open.setEnabled(true);
         status.setText(message);
-        active.setText(Cloud.enabled()?"硅基流动 · "+CloudAudio.MODELS[Cloud.index()].split("/")[1]:Models.label(Models.active()));
+        active.setText(Models.mode());
+        language.setVisibility(!Cloud.enabled() && Models.active().equals("builtin")?View.VISIBLE:View.GONE);
+        language.setText("极速语言  ·  "+Models.NAMES[Models.language()]+"   ›");
+        remote.setText(Cloud.enabled()?"云端轻量  ·  管理密钥与服务  ›":"云端轻量  ·  TeleSpeechASR   ›");
         rows.removeAllViews();
         item("builtin");
         try {
-            for(String name:Models.store().installed()) item(name);
+            String[] ids=Models.store().installed();
+            if(!java.util.Arrays.asList(ids).contains(Models.QWEN)) {
+                TextView get=button(this,"高精度 · Qwen3-ASR    检查下载  ›",this::checkNow);
+                get.setBackground(round(this,WHITE,14));
+                rows.addView(get,size(-1,-2));
+            }
+            for(String name:ids) item(name);
         } catch(IOException e) { status.setText("无法读取已安装模型"); }
     }
 

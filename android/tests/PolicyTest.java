@@ -63,6 +63,35 @@ public final class PolicyTest {
         assert !Session.speechText("<|Laughter|>。");
         assert Session.speechText("笑着说完这一句");
         assert Session.speechText("好");
+        assert !Session.speechText("【笑声】");
+        assert !Session.speechText("哈哈，哈哈！");
+        assert !Session.speechText("[Laughter]");
+        assert Session.speechText("笑声") && Session.speechText("哈");
+        assert Session.speechText("哈哈，今天去哪里？");
+        assert CloudAudio.MODELS[CloudAudio.DEFAULT].equals("TeleAI/TeleSpeechASR");
+        assert CloudAudio.MODELS[0].equals("FunAudioLLM/SenseVoiceSmall");
+        assert AudioFront.onlyLaugh(0.65,0.09);
+        assert !AudioFront.onlyLaugh(0.65,0.82);
+        assert AudioFront.parts(2400)==0 && AudioFront.parts(5120)==1;
+        assert AudioFront.parts(160001)==2 && AudioFront.parts(320000)==3;
+        short[] quiet=new short[16000];
+        for(int i=3000;i<11000;i++) quiet[i]=(short)Math.round(Math.sin(i*0.15)*10);
+        assert Session.voiced(quiet,quiet.length);
+        quiet[15999]=32100;
+        Session.boost(quiet,quiet.length);
+        assert quiet[15999]>30000 && Math.abs(quiet[6500])>80;
+        short[] noisy=new short[32001];
+        java.util.Random rng=new java.util.Random(18);
+        long before=0,after=0;
+        for(int i=0;i<32000;i++){
+            noisy[i]=(short)(rng.nextGaussian()*557+(i>=7000 && i<26000?Math.sin(i*0.115)*3604:0));
+            if(i<6200) before+=noisy[i]*noisy[i];
+        }
+        noisy[32000]=777;
+        AudioFront.prepare(noisy,32000);
+        for(int i=0;i<6200;i++) after+=noisy[i]*noisy[i];
+        assert after<0.52*before && noisy[32000]==777;
+        assert !Session.voiced(noisy,6000);
         short[] soft=new short[8000];
         java.util.Arrays.fill(soft,(short)18);
         assert !Session.voiced(soft,soft.length);

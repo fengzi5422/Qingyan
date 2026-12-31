@@ -1,12 +1,14 @@
-# 轻言 0.6.0 · 可选方言增强与云端轻量模式
+# 轻言 0.7.0 · 三种识别模式与轻声优化
 
-[下载 Windows EXE](https://github.com/fengzi5422/Qingyan/releases/download/v0.6.0/Qingyan-0.6.0-windows-x64.exe)　·　[下载 Android APK](https://github.com/fengzi5422/Qingyan/releases/download/v0.6.0/Qingyan-0.6.0-android.apk)
+[下载 Windows EXE](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/Qingyan-0.7.0-windows-x64.exe)　·　[下载 Android APK](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/Qingyan-0.7.0-android.apk)
 
-**下载对应平台的一个安装包即可离线听写。** Windows 退出旧版再打开新版。Android 沿用原签名，覆盖安装即可。Windows EXE 未签名，可用 SHA256SUMS.txt 校验。
+**首次使用只需下载对应平台的一个安装包。** Windows 退出旧版后打开新版。Android 可直接覆盖安装。已安装 0.6.0 增强包的用户无需重新下载模型。
 
-- 默认内置 SenseVoiceSmall，改善小声录音的检测。Windows 默认 F8，Android 8+ 可用语音键盘，Android 13+ 可保留原键盘并使用悬浮球。
-- **增强离线**　打开「模型中心 → 检查更新」下载并切换 Qwen3-ASR 0.6B INT8。也可手动导入本页的 [qymodel 文件](https://github.com/fengzi5422/Qingyan/releases/download/v0.6.0/qwen3-asr-06b-int8.qymodel)。约 941 MiB，预留 2.2 GB 存储和约 2.1 GiB 空闲内存。较慢，适合需要提高部分方言、低音量和复杂背景识别质量的用户。可切回内置。
-- **可选云端**　模型中心填写自己的硅基流动 API Key 并同意启用后，松开会发送录音，可能产生费用。支持 Wi-Fi 限制（Android）、失败时本机重试和清除密钥。默认关闭。
-- Windows 本机 155 条自然语音，增强模型和内置模型合计字错误率各为 10.73% 和 13.62%。详见[样本范围与分组结果](https://github.com/fengzi5422/Qingyan/blob/v0.6.0/docs/ASR-EVAL.md)。没有覆盖全部方言、真实耳语或苦笑。ARM64 真机及硅基流动付费账号尚未实测。
+- **极速模式** 默认本机离线，内置 SenseVoice。Windows 按住 F8 说话，Android 可用语音键盘或 Android 13+ 悬浮球。常说中文或粤语，可在 Windows 主面板或 Android 模型中心指定语言。
+- **高精度模式** 适合方言和带笑听写。在「模型中心」检查更新、下载并选择 Qwen3-ASR 0.6B INT8，也可[下载增强包](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/qwen3-asr-06b-int8.qymodel)后导入。约 941 MiB，请预留 2.2 GB 存储和 2.1 GiB 空闲内存。
+- **云端轻量模式** 需要在「模型中心」填写自己的硅基流动 API Key 并同意启用。首次推荐 TeleSpeechASR，保留原有用户的选择。松开后上传录音，可能产生费用。切回本地会清除密钥。
+- 录音在本机自动增益、抑制稳定底噪并过滤明显的纯笑声。实测 4 段纯笑声拦截 3 段，68 段含台词语音均未被过滤。整句重复笑声可能被过滤，真实耳语和部分方言仍需复核。详见[本地回归报告](https://github.com/fengzi5422/Qingyan/blob/v0.7.0/docs/ASR-07.md)。
 
-[使用说明](https://github.com/fengzi5422/Qingyan/blob/v0.6.0/README.md)　·　[第三方许可](https://github.com/fengzi5422/Qingyan/blob/v0.6.0/THIRD_PARTY.md)
+Android 沿用原发布签名。Windows EXE 无代码签名，可用本页 SHA256SUMS.txt 核对下载。Android ARM64 真机与新版云端付费请求未复测。
+
+[使用说明](https://github.com/fengzi5422/Qingyan/blob/v0.7.0/README.md)　·　[第三方许可](https://github.com/fengzi5422/Qingyan/blob/v0.7.0/THIRD_PARTY.md)

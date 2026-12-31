@@ -14,8 +14,8 @@ android {
         applicationId "app.qingyan.voice"
         minSdk 26
         targetSdk 36
-        versionCode 6
-        versionName "0.6.0"
+        versionCode 7
+        versionName "0.7.0"
         ndk { abiFilters "arm64-v8a", "x86_64" }
     }
     compileOptions {
@@ -31,6 +31,11 @@ android {
 
 tasks.register("offlineAssets", Sync) {
     from(shared) { include "model.int8.onnx", "tokens.txt", "LICENSE", "test_wavs/zh.wav" }
+    from(new File(repo,"models/sherpa-onnx-ced-tiny-audio-tagging-2024-04-19")) {
+        include "model.int8.onnx", "class_labels_indices.csv"
+        into "ced"
+    }
+    from(new File(repo,"docs/CED-NOTICE.txt"))
     from(new File(repo,"THIRD_PARTY.md"))
     from(new File(repo,"updates/verify.der"))
     into layout.buildDirectory.dir("offline")

@@ -10,10 +10,13 @@ from http.client import HTTPException, HTTPSConnection
 
 import numpy as np
 
-from .core import clean_text
+from . import frontend
 from .speech import prepare, voiced
 
 MODELS = ("FunAudioLLM/SenseVoiceSmall", "TeleAI/TeleSpeechASR")
+
+
+DEFAULT = MODELS[1]
 
 
 class Unavailable(Exception):
@@ -92,7 +95,10 @@ def multipart(option, x, rate):
 def transcribe(option, x, rate, valid):
     if not valid() or not voiced(x, rate):
         return ""
-    boundary, body = multipart(option, prepare(x, rate), rate)
+    audio = prepare(frontend.mono16(x, rate), 16000)
+    if frontend.pure_laughter(audio) or not valid():
+        return ""
+    boundary, body = multipart(option, audio, 16000)
     connection = HTTPSConnection("api.siliconflow.cn", timeout=20)
     try:
         if not valid():
@@ -115,7 +121,7 @@ def transcribe(option, x, rate, valid):
         text = json.loads(data)["text"]
         if not isinstance(text, str):
             raise Unavailable()
-        return clean_text(text) if valid() else ""
+        return frontend.words(text) if valid() else ""
     except (OSError, HTTPException, ValueError, KeyError, TypeError, Unavailable):
         raise Unavailable("硅基流动不可用，请检查网络、密钥或余额") from None
     finally:

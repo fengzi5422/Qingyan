@@ -8,6 +8,8 @@ import java.io.IOException;
 
 /** Only a fixed model name and the captured PCM go into the request. */
 final class CloudAudio {
+    // Keep stored 0.6.0 model indices stable.
+    static final int DEFAULT=1;
     static final String[] MODELS={"FunAudioLLM/SenseVoiceSmall","TeleAI/TeleSpeechASR"};
 
     static boolean validKey(String key) {

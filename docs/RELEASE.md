@@ -21,8 +21,8 @@ uv pip install --python .venv\Scripts\python.exe -r requirements-build.txt
 ```
 
 - Windows 工具生成单文件 EXE，独立进程只用系统 PATH，在隔离的数据目录中启动 Qt、注册禁用状态的全局按键钩子并识别内置中文样本。自检成功后自动退出。未配置 Authenticode 证书。
-- Android 工具准备官方 AAR 和模型，执行纯 Java 行为测试、Gradle 发布编译和 Lint Vital，使用 apksigner 签名并验证 16 KiB 对齐。依赖预热后可加 `--offline` 让 Gradle 仅使用缓存。仅运行 Java 测试可加 `--test-only`。
-- 输入法应用 ID 为 `app.qingyan.voice`，0.6.0 发布版 versionCode 为 6。每次新版需提升 versionCode，并同步修改 Gradle、两个 build 脚本和 `src/qingyan/release.py`、`packs.py` 和 `PackStore.java` 中的版本名。
+- 两端同时打包 CED-Tiny、类别表和许可，构建工具准备并校验文件。Android 工具准备官方 AAR 和模型，执行纯 Java 行为测试、Gradle 发布编译和 Lint Vital，使用 apksigner 签名并验证 16 KiB 对齐。依赖预热后可加 `--offline` 让 Gradle 仅使用缓存。仅运行 Java 测试可加 `--test-only`。
+- 输入法应用 ID 为 `app.qingyan.voice`，0.7.0 发布版 versionCode 为 7。每次新版需提升 versionCode，并同步修改 Gradle、两个 build 脚本和 `src/qingyan/release.py`、`packs.py` 和 `PackStore.java` 中的版本名。
 - Windows 使用 PyInstaller，Android 通过 GitHub 官方 Release 下载 [sherpa-onnx 2.0.4](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4)。构建脚本验证 AAR 与模型摘要。Android 语音条基于 [Android 输入法接口](https://developer.android.com/develop/ui/views/touch-and-input/creating-input-method)。
 
 ## 保存 Android 签名
@@ -39,7 +39,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements-build.txt
 
 ```powershell
 .\.venv\Scripts\python.exe -m tools.prepare_eval qwen
-.\.venv\Scripts\python.exe tools\model_release.py --release 0.6.0 --engine qwen1 --id qwen3-asr-06b-int8 --source .cache\bench\qwen
+.\.venv\Scripts\python.exe tools\model_release.py --release 0.7.0 --engine qwen1 --id qwen3-asr-06b-int8 --source .cache\bench\qwen
 ```
 
 1. 命令生成 dist 内的模型包和 updates/stable.txt。应用首次发布用应用标签，后续**仅更新模型**可传 `--separate`，`--release` 仍填最新应用版本。将包作为名为 `models-<id>` 标签的独立 GitHub Release 附件，标为非最新应用版本。检查附件后将新清单提交到 main，已安装的 0.6.0 用户下次主动检查即可获取。
@@ -60,9 +60,9 @@ Get-FileHash dist\*.exe,dist\*.apk,dist\*.zip -Algorithm SHA256
 
 | 文件 | 用途 |
 | --- | --- |
-| Qingyan-0.6.0-windows-x64.exe | Windows 便携版 |
-| Qingyan-0.6.0-android.apk | Android 签名安装包 |
-| Qingyan-0.6.0-source.zip | 不含模型、签名材料、缓存的源码 |
+| Qingyan-0.7.0-windows-x64.exe | Windows 便携版 |
+| Qingyan-0.7.0-android.apk | Android 签名安装包 |
+| Qingyan-0.7.0-source.zip | 不含模型、签名材料、缓存的源码 |
 | qwen3-asr-06b-int8.qymodel | 可选 Qwen3-ASR 0.6B INT8 增强模型，约 941 MiB |
 | SHA256SUMS.txt | 以上四个文件的校验值 |
 
