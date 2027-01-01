@@ -1,6 +1,6 @@
 # 交接
 
-0.7.0 已发布。[录音处理回归](docs/ASR-07.md) 记录了测试范围和阈值限制。下一步补验升级后的 Android 试写和切换，详见 [Android 验收](docs/ANDROID_TEST.md)。保留 0.6.0 的增强包，勿提交本机素材。
+Android 0.7.1 已构建并通过 [模拟器验收](docs/ANDROID_TEST.md)。本次只发布 APK 和对应的校验清单，见 [发布手册](docs/RELEASE.md)。保留 0.7.0 双端清单和原 Qwen 包。下阶段优先复测 ARM64 实机录音和不同厂商的侧边手势。
 
 上次工作为 [云端和本地四模型评测](docs/ASR-CLOUD.md)。两款本地以中断后完整轮次为准，云端断点续测跳过已经提交的请求。项目缓存仍在时，可用报告末尾的汇总命令直接复核，不必再调用收费 API。后续需重点补测真实耳语、自然苦笑与 Android 真机网络延迟。
 
@@ -10,7 +10,7 @@
 
 ## 当前交付
 
-已在 [GitHub Releases](https://github.com/fengzi5422/Qingyan/releases/tag/v0.7.0) 发布 0.7.0，本地成品在 dist。默认极速模式在本机运行 SenseVoice。高精度模式可下载 Qwen3-ASR 0.6B INT8。云端轻量模式需用户自己提供硅基流动密钥，首次推荐 TeleSpeechASR。Windows 入口仍为根目录的 `启动轻言.cmd`。交付状态以 [PROGRESS](PROGRESS.md) 最新一节为准。
+Windows 和增强模型已在 [GitHub Releases](https://github.com/fengzi5422/Qingyan/releases/tag/v0.7.0) 发布 0.7.0，本地成品在 dist。默认极速模式在本机运行 SenseVoice。高精度模式可下载 Qwen3-ASR 0.6B INT8。云端轻量模式需用户自己提供硅基流动密钥，首次推荐 TeleSpeechASR。Windows 入口仍为根目录的 `启动轻言.cmd`。交付状态以 [PROGRESS](PROGRESS.md) 最新一节为准。
 
 ### 发布交接
 

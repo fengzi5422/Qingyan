@@ -6,7 +6,7 @@ import android.content.pm.ServiceInfo;
 import android.os.*;
 import android.widget.Toast;
 
-/** A user-started, time-limited session. AudioRecord lives only inside a hold. */
+/** A user-started, time-limited session. AudioRecord only runs during a user-initiated turn. */
 public final class ListeningService extends Service {
     static ListeningService active;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -34,7 +34,7 @@ public final class ListeningService extends Service {
         Notification notification = new Notification.Builder(this,"ball")
                 .setSmallIcon(R.drawable.mark).setOngoing(true)
                 .setContentTitle("轻言悬浮输入已开启")
-                .setContentText("仅按住时录音 · 点此结束本次使用")
+                .setContentText("点击或按住悬浮球录音 · 点此关闭悬浮输入")
                 .setContentIntent(stop).build();
         try {
             startForeground(30,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);

@@ -1,4 +1,4 @@
 <resources>
     <bool name="ball_supported">false</bool>
-    <string name="ball_description">使用当前输入连接，在你按住悬浮球并松开后插入本地识别的文字。无需切换键盘。轻言不读取屏幕内容，不会替你发送消息。</string>
+    <string name="ball_description">使用当前输入连接，在你轻点或按住悬浮球听写后插入识别的文字。无需切换键盘。轻言不读取屏幕内容，不会替你发送消息。</string>
 </resources>

@@ -1,13 +1,59 @@
 package app.qingyan.voice;
 
 public final class PolicyTest {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
+        VoiceQueue queue=new VoiceQueue();
+        java.util.concurrent.CountDownLatch busy=new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch done=new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch opened=new java.util.concurrent.CountDownLatch(1);
+        try {
+            queue.work.execute(()->{
+                busy.countDown();
+                try { done.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            });
+            assert busy.await(3,java.util.concurrent.TimeUnit.SECONDS);
+            queue.mic.execute(opened::countDown);
+            assert opened.await(2,java.util.concurrent.TimeUnit.SECONDS) : "capture blocked by model warmup";
+        } finally {
+            done.countDown();
+            queue.mic.shutdownNow();
+            queue.work.shutdownNow();
+        }
         BallPolicy b = new BallPolicy();
         assert !b.ready();
         b.editor(true,0x81);
         assert !b.ready();
         b.editor(true,1);
         assert b.ready();
+        assert BallPolicy.position(540,540,162,36)==342;
+        assert BallPolicy.position(-90,540,162,36)==36;
+        assert BallPolicy.position(180,540,162,36)==180;
+        assert BallPolicy.position(220,150,162,36)==0;
+        assert !BallPolicy.cursorChanged(3,3,3,3);
+        assert BallPolicy.cursorChanged(3,3,3,4);
+        BallGesture g=new BallGesture();
+        assert g.down()==BallGesture.Action.ARM;
+        assert g.up(false,false)==BallGesture.Action.START_TAP;
+        assert g.tapping() && g.hold()==BallGesture.Action.NONE;
+        assert g.down()==BallGesture.Action.NONE;
+        assert g.up(false,false)==BallGesture.Action.FINISH;
+        assert !g.tapping() && g.up(false,false)==BallGesture.Action.NONE;
+        g.down();
+        assert g.hold()==BallGesture.Action.START_HOLD;
+        assert g.up(true,false)==BallGesture.Action.FINISH;
+        g.down();
+        g.hold();
+        assert g.up(true,true)==BallGesture.Action.CANCEL;
+        g.down();
+        assert g.move(true)==BallGesture.Action.DRAG;
+        assert g.hold()==BallGesture.Action.NONE;
+        assert g.up(true,false)==BallGesture.Action.DROP;
+        g.down();
+        g.cancel();
+        assert g.hold()==BallGesture.Action.NONE && g.up(false,false)==BallGesture.Action.NONE;
+        g.down(); g.up(false,false); g.cancel();
+        assert !g.tapping() && g.down()==BallGesture.Action.ARM;
+        g.cancel();
         long press=b.session.start();
         assert !b.session.finish(press,50,false);
         assert !b.deliver(press,true);

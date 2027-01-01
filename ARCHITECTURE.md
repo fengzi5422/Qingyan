@@ -41,11 +41,12 @@ Windows frontend.py 和 Android AudioFront、Session、VoiceEngine 先用 20 毫
 - `MainActivity` 负责引导授权、启用输入法、选择输入法、试写和样本自检。自检音频来自模型包。
 - `VoiceIme` 是系统 InputMethodService。只在当前 InputConnection 有效且编辑器允许时调用 commitText。移动光标、切换字段和隐藏键盘会取消本次操作，不读取输入框原文。
 - `VoiceBar` 处理按住、松开、滑出取消与录音反馈。`Session` 以递增编号拒绝已失效的回调，并限制每次提交最多一次。纯 Java 用例位于 android/tests。
-- `VoiceEngine` 在单线程执行器上管理 AudioRecord 和 sherpa-onnx。使用 16 kHz 单声道 PCM16，单段最多 20 秒，先释放麦克风再解码。引擎空闲约两分钟后释放。录音仅存于内存。
+- `TypingBoard` 用独立后台线程加载随包的拼音词典并查词，`Composition` 用版本号淘汰旧查询和选词操作。同一应用内仅在内存暂存未完成拼写，离开面板两分钟过期。普通语音直接提交，修改时用系统选区和同一个提交接口。
+- `VoiceEngine` 用 `VoiceQueue` 分别串行执行麦克风采集和模型工作，预热期间也能开始采音。使用 16 kHz 单声道 PCM16，单段最多 20 秒，先释放麦克风再解码。引擎空闲约两分钟后释放。录音仅存于内存。
 - `tools/` 包含两端构建脚本。`python -m qingyan.release` 从 Git HEAD 导出源码并生成发行文件校验清单。
 
 ### 悬浮输入（API 33+）
 
 - `BallService` 使用系统无障碍输入连接和不获取键盘焦点的悬浮窗口。不订阅页面事件，不请求节点树、按键拦截或手势代操作。输入会话变化、光标移动和服务关闭使尚未提交的识别结果失效。回填只提交一次，无障碍接口没有成功回执，禁止尝试重复输入。
-- `ListeningService` 由可见的主界面开启，维护有时限的麦克风前台服务。息屏、关闭和 30 分钟闲置会结束本次使用。录音和模型调用在同一个 VoiceEngine 工作线程串行执行，待命不采音。关闭悬浮输入不会撤销系统里的授权，可在无障碍设置中手动撤销。
-- `BallPolicy` 和原有语音条共享 Session 的取消与单次提交规则。调试包独立命名，验收方法见 [悬浮输入测试](docs/ANDROID_TEST.md)。
+- `ListeningService` 由可见的主界面开启，维护有时限的麦克风前台服务。息屏、关闭和 30 分钟闲置会结束本次使用。待命不采音。关闭悬浮输入不会撤销系统里的授权，可在无障碍设置中手动撤销。
+- `BallGesture` 区分轻点启停、长按、拖动和取消。悬浮窗口按手势区域和控件实际宽度限位。`BallPolicy` 和原有语音条共享 Session 的取消与单次提交规则。调试包独立命名，验收方法见 [悬浮输入测试](docs/ANDROID_TEST.md)。

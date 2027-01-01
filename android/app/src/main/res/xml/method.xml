@@ -2,5 +2,5 @@
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
     android:settingsActivity="app.qingyan.voice.MainActivity"
     android:supportsSwitchingToNextInputMethod="true">
-    <subtype android:imeSubtypeLocale="zh_CN" android:imeSubtypeMode="voice" android:isAsciiCapable="false"/>
+    <subtype android:imeSubtypeLocale="zh_CN" android:imeSubtypeMode="keyboard" android:isAsciiCapable="false"/>
 </input-method>

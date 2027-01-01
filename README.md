@@ -4,16 +4,16 @@
 
 ## 下载安装
 
-[**下载 Windows EXE**](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/Qingyan-0.7.0-windows-x64.exe)　·　[**下载 Android APK**](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/Qingyan-0.7.0-android.apk)　·　[全部版本](https://github.com/fengzi5422/Qingyan/releases)
+[**下载 Windows EXE**](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/Qingyan-0.7.0-windows-x64.exe)　·　[**下载 Android APK**](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.1/Qingyan-0.7.1-android.apk)　·　[全部版本](https://github.com/fengzi5422/Qingyan/releases)
 
-| 平台 | 版本 0.7.0 | 使用方式 |
+| 平台 | 安装包 | 使用方式 |
 | --- | --- | --- |
 | Windows 10/11 x64 | `Qingyan-0.7.0-windows-x64.exe` | 单文件，双击启动，无需 Python。 |
-| Android 8.0 及以上，arm64-v8a 或 x86_64 | `Qingyan-0.7.0-android.apk` | 安装后打开「轻言」，按屏幕引导完成设置。 |
+| Android 8.0 及以上，arm64-v8a 或 x86_64 | `Qingyan-0.7.1-android.apk` | 安装后打开「轻言」，按屏幕引导完成设置。 |
 
-APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系统可能提示未知发布者。请从可信来源获取文件，并使用 [SHA-256 校验清单](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/SHA256SUMS.txt) 对照校验值。
+APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系统可能提示未知发布者。请从可信来源获取文件，并使用 [Android 校验清单](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.1/SHA256SUMS.txt) 或 [Windows 校验清单](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/SHA256SUMS.txt) 对照校验值。
 
-从 v0.2.0 升级只需手动更新一次。Windows 从托盘退出旧版再运行新版，Android 直接用同一签名的新版覆盖安装，保留设置。以后在「模型中心」里主动检查更新。
+本次仅更新 Android。请从上方链接下载 0.7.1，直接覆盖安装即可保留设置。Windows 仍为 0.7.0，两端共用的「模型中心」清单保持不变。
 
 ## Android 手机
 
@@ -21,10 +21,12 @@ APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系
 
 1. 打开轻言，允许麦克风。点「无障碍输入服务」阅读说明，在系统中启用「轻言悬浮输入」。该授权可选，不想授权可直接使用下方语音键盘。
 2. 返回轻言点「本次悬浮输入」的「开启」。允许通知后，可点击通知结束本次使用。息屏或闲置 30 分钟会停止，下一次需从轻言重新开启。
-3. 保留原来的键盘，点击普通文本框。按住「说」（云端模式为「云」），等出现聆听反馈后说话，松开插入光标处。在录音中上滑约 50 dp 后松开可取消。想移动悬浮球，触碰后立即拖动。
-4. 轻点展开菜单。系统提交接口没有成功回执，如果目标应用没有显示文字，可在同一输入框内于 30 秒内选择「复制上句」自行粘贴。应用不会替你点发送。
+3. 保留原键盘，点进普通文本框，找到旁边带「更多」的「说」球（云端显示「云」）。**按住说话，松开直接输入**。也可以点一下开始，再点一下结束。按住时上滑约 50 dp 松开，或点「取消」，即可丢弃录音。
+4. 改字时，选中错字，用原键盘重新打字，或只重说选中的部分。若应用没有接收文字，在同一输入框内 30 秒内点「更多 → 复制」可自行粘贴。
 
-<img src="docs/ball-settings.png" alt="正式版在系统设置搜索框中显示悬浮球" width="270"> <img src="docs/ball.png" alt="Android 16 调试包保留 Gboard，样本文字插入 ab 和 cd 之间" width="270">
+侧边按不到时，回到轻言点「侧边点不到？把悬浮球移到中间」，再点进文本框。系统无障碍快捷图标不负责录音。要移动轻言悬浮球，触碰后立即拖动。
+
+<img src="docs/ball-tap-071.png" alt="轻点开始录音后显示计时和取消，仍在使用 Gboard" width="270">
 
 系统提供的无障碍授权涉及敏感能力。应用通过输入连接获取编辑器类型、光标变化并提交文字，不请求页面节点树、截图或全局按键。可在系统设置撤销。若侧载 APK 被系统限制，请先核对来源与签名并阅读 [Android 受限设置说明](https://support.google.com/android/answer/12623953?hl=zh-Hans)。部分厂商、安全控件、自定义编辑器及网页可能不支持该方式。悬浮模式仍需更多 ARM64 实机验证。
 
@@ -33,9 +35,10 @@ APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系
 1. 打开轻言。点击「样本自检」可先用内置中文音频测试识别，无需打开麦克风。
 2. 根据引导允许麦克风，在系统输入法管理页启用「轻言语音」，再回到轻言点「去切换」，选中该输入法。
 3. 点进输入框，按住底部的「按住说话」，显示「正在聆听」后开口。松开提交，向上滑出按键并松开取消。每次最长 20 秒。
-4. 语音条下方可输入标点、空格、删除文字或收起键盘。点「换键盘」即可切回日常输入法。
+4. 听写正确就继续说。需要修改时，在原文选中错字，点语音条下的「拼音」，输入拼音并点词，只替换选中部分。没选字时在光标处插入。也可选中后按住重说。
+5. 拼音键盘底行可切换九键或 26 键，记住上次选择。候选可横滑，支持简拼、补全和常见拼写误差。点「语音」回到听写，点「换键盘」可选系统中其他输入法。未选完的拼音随布局切换保留，离开拼音键盘后在同一应用的普通输入框内可接续两分钟，切换应用或进入密码框会清空。不保存输入历史。
 
-<img src="docs/android.png" alt="安卓首次设置与试写" width="300"> <img src="docs/ime.png" alt="安卓系统搜索框中的轻言语音键盘" width="300">
+<img src="docs/ime-071.png" alt="默认听写界面" width="245"> <img src="docs/t9-071.png" alt="九键拼音" width="245"> <img src="docs/qwerty-071.png" alt="26 键拼音" width="245">
 
 切换输入框或移动光标会取消正在处理的输入。系统标记的密码框停用语音，请避免在敏感字段内使用。真机表现受系统输入法策略、麦克风和内存影响。
 
@@ -62,7 +65,7 @@ APK 已用项目本地发布密钥签名。EXE 暂无 Windows 代码签名，系
 ## 可选的硅基流动云端识别
 
 1. 打开「模型中心 → 云端轻量」，在设备上填自己的 API Key，选择 SenseVoiceSmall 或 TeleSpeechASR。确认同意后才启用。切勿把 Key 发到聊天或 Issue。
-2. 启用后，按住录音、松开后通过 HTTPS 将录音发送给硅基流动，包含面板试说、悬浮球和语音键盘。悬浮球显示「云」，录音状态有云端提示。使用前了解[接口及供应商条款](https://docs.siliconflow.cn/docs/api/audio-transcriptions-post)，可能收取费用。应用不发送输入框正文或剪贴板内容。请勿听写敏感信息。
+2. 启用后，松手结束录音或再次点球结束时，通过 HTTPS 将录音发送给硅基流动，包含面板试说、悬浮球和语音键盘。悬浮球显示「云」，录音状态有云端提示。使用前了解[接口及供应商条款](https://docs.siliconflow.cn/docs/api/audio-transcriptions-post)，可能收取费用。应用不发送输入框正文或剪贴板内容。请勿听写敏感信息。
 3. Android 默认只在 Wi-Fi 时发送。可选失败后用所选本地模型重试一次，不会自动重发云端请求。按住时取消或云端录音超时均不发送，已发出的请求无法撤回。本地模式失败不会转云端，内置自检始终本地运行。
 4. Windows 使用当前用户 DPAPI，Android 使用 Keystore 和 AES-GCM 加密保存密钥。在模型中心选择切回本地会删除已保存的密钥。仅使用离线模式无需注册或填 Key。
 

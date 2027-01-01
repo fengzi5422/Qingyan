@@ -1,5 +1,13 @@
 # 轻言构建与 GitHub 发布
 
+## Android 0.7.1 单平台补丁
+
+仅构建正式 APK。两端上次联合发布为 0.7.0，Windows、增强模型和签名清单仍使用该版本。下方双平台导出命令保留给联合发布，不能用于此次补丁。先执行环境准备与测试，再运行 `python tools/build_android.py`。有完整缓存时可加 `--offline`。拼音表随源码分发，只有重新生成词表时才需要在项目虚拟环境安装 `jieba==0.42.1` 和 `pypinyin==0.55.0`，执行 `python tools/pinyin_lexicon.py`。
+
+- 核对版本号 0.7.1、versionCode 8、包名、正式签名证书、两种 ABI 和 16 KiB 对齐。复核内置模型、验签公钥、拼音表与许可，执行 [Android 验收](ANDROID_TEST.md)。
+- 对 `dist/Qingyan-0.7.1-android.apk` 计算 SHA-256，单独生成 `dist/android-071/SHA256SUMS.txt`。此次草稿和正式发布均只核对这两个附件。Windows 下载指向原 0.7.0。不要分发样本调试包。
+- 下文的五件套和签名清单步骤仅适用联合发布。再次联合发布前请同步修改双端版本号及 `src/qingyan/release.py` 内的版本标识。
+
 ## 环境与产物
 
 建议在 Windows x64、Python 3.12、JDK 21、Android SDK Platform 36、Build Tools 36.0.0 上构建。Gradle Wrapper 固定为 8.13，Android Gradle Plugin 为 8.13.0。配置 JAVA_HOME 和 ANDROID_HOME 或 ANDROID_SDK_ROOT。创建构建环境时需联网，运行成品无需联网。

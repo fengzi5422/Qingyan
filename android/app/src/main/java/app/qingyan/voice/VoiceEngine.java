@@ -23,13 +23,13 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /** All inference runs on WORK. A single local recognizer is kept warm. */
 final class VoiceEngine {
     static final int RATE = 16000, LIMIT = 20;
     private static final Handler UI = new Handler(Looper.getMainLooper());
-    private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
+    private static final VoiceQueue QUEUE = new VoiceQueue();
+    private static final ExecutorService WORK = QUEUE.work;
     private static OfflineRecognizer model;
     private static AudioTagging classifier;
 
@@ -205,6 +205,7 @@ final class VoiceEngine {
     }
 
     private static int capture(Session session, long token, short[] pcm, Listener listener) {
+        if (!session.recording(token)) return 0;
         int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT);
         if (min <= 0) throw new IllegalStateException();
@@ -252,58 +253,71 @@ final class VoiceEngine {
 
     static void run(AssetManager assets, Session session, long token, boolean demo, Listener listener) {
         String route=demo ? "" : Cloud.snapshot();
-        WORK.execute(() -> {
+        QUEUE.mic.execute(() -> {
             if (!session.valid(token)) return;
             short[] pcm = new short[RATE * LIMIT];
-            boolean captured = demo;
+            boolean handedOff=false;
             try {
-                int n = demo ? sample(assets, pcm) : capture(session, token, pcm, listener);
+                int count=demo ? sample(assets,pcm) : capture(session,token,pcm,listener);
                 if (!session.valid(token)) return;
-                if (!demo && InputFixture.USE_SAMPLE && n >= RATE/3) n = sample(assets, pcm);
-                captured = true;
                 if (!route.isEmpty() && session.recording(token)) {
-                    session.finish(token,n/16,false);
+                    session.finish(token,count/16,false);
                     UI.post(()->listener.result(token,"","已到时限，未上传录音"));
                     return;
                 }
-                session.finish(token, n/16, false);
-                UI.post(() -> listener.decoding(token));
-                if (!Session.voiced(pcm, n)) {
-                    UI.post(() -> listener.result(token, "", "没听清，请再试一次"));
-                    return;
-                }
-                AudioFront.prepare(pcm,n);
-                if (pureLaughter(assets,pcm,n)) {
-                    UI.post(()->listener.result(token,"","只听到笑声，未输入"));
-                    return;
-                }
+                session.finish(token,count/16,false);
                 if (!session.valid(token)) return;
-                if (!route.isEmpty()) {
-                    try {
-                        String cloudText=Cloud.transcribe(route,pcm,n,()->session.valid(token));
-                        UI.post(()->listener.result(token,route.equals(Cloud.snapshot())?cloudText:"",
-                                !route.equals(Cloud.snapshot())?"设置已改变，已取消":cloudText.isEmpty()?"未听清":""));
-                        return;
-                    } catch(Exception e) {
-                        if (!session.valid(token)) return;
-                        if (!route.equals(Cloud.snapshot()) || !Cloud.fallback()) {
-                            UI.post(()->listener.result(token,"","云端不可用，请检查网络、密钥或余额"));
-                            return;
-                        }
-                        UI.post(()->android.widget.Toast.makeText(Models.app,"云端不可用，改用本机识别",android.widget.Toast.LENGTH_SHORT).show());
-                    }
-                }
-                OfflineRecognizer engine = load(assets);
-                if (!session.valid(token)) return;
-                String text=decode(engine,pcm,n);
-                UI.post(() -> listener.result(token, text, text.isEmpty() ? "请靠近麦克风重试" : ""));
+                if (!demo && InputFixture.USE_SAMPLE && count>=RATE/3) count=sample(assets,pcm);
+                final int n=count;
+                UI.post(()->listener.decoding(token));
+                WORK.execute(()->process(assets,session,token,listener,route,pcm,n));
+                handedOff=true;
             } catch (Exception | LinkageError e) {
-                String message = captured ? "模型未能运行，请重新打开轻言" : "请检查麦克风权限或设备占用";
-                UI.post(() -> listener.result(token, "", message));
+                UI.post(()->listener.result(token,"",demo?"样本不可用":"请检查麦克风权限或设备占用"));
             } finally {
-                Arrays.fill(pcm, (short)0);
-                later();
+                if(!handedOff) Arrays.fill(pcm,(short)0);
             }
         });
+    }
+
+    private static void process(AssetManager assets,Session session,long token,Listener listener,
+                                String route,short[] pcm,int n) {
+        try {
+            if (!session.valid(token)) return;
+            if (!Session.voiced(pcm, n)) {
+                UI.post(() -> listener.result(token, "", "没听清，请再试一次"));
+                return;
+            }
+            AudioFront.prepare(pcm,n);
+            if (pureLaughter(assets,pcm,n)) {
+                UI.post(()->listener.result(token,"","只听到笑声，未输入"));
+                return;
+            }
+            if (!session.valid(token)) return;
+            if (!route.isEmpty()) {
+                try {
+                    String cloudText=Cloud.transcribe(route,pcm,n,()->session.valid(token));
+                    UI.post(()->listener.result(token,route.equals(Cloud.snapshot())?cloudText:"",
+                            !route.equals(Cloud.snapshot())?"设置已改变，已取消":cloudText.isEmpty()?"未听清":""));
+                    return;
+                } catch(Exception e) {
+                    if (!session.valid(token)) return;
+                    if (!route.equals(Cloud.snapshot()) || !Cloud.fallback()) {
+                        UI.post(()->listener.result(token,"","云端不可用，请检查网络、密钥或余额"));
+                        return;
+                    }
+                    UI.post(()->android.widget.Toast.makeText(Models.app,"云端不可用，改用本机识别",android.widget.Toast.LENGTH_SHORT).show());
+                }
+            }
+            OfflineRecognizer engine = load(assets);
+            if (!session.valid(token)) return;
+            String text=decode(engine,pcm,n);
+            UI.post(() -> listener.result(token, text, text.isEmpty() ? "请靠近麦克风重试" : ""));
+        } catch (Exception | LinkageError e) {
+            UI.post(() -> listener.result(token,"","模型未能运行，请重新打开轻言"));
+        } finally {
+            Arrays.fill(pcm, (short)0);
+            later();
+        }
     }
 }

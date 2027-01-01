@@ -23,16 +23,22 @@ public final class BallService extends AccessibilityService implements VoiceEngi
     private WindowManager wm;
     private WindowManager.LayoutParams layout;
     private LinearLayout strip;
-    private TextView ball;
-    private boolean visible, tracking, dragging, discard, menu;
+    private TextView ball,side;
+    private final BallGesture gesture=new BallGesture();
+    private boolean visible, tracking, discard, menu;
     private float x, y;
     private int dx, dy;
     private long token, started;
     private String recent;
-    private final Runnable expire = () -> recent=null;
+    private final Runnable expire = () -> {
+        recent=null;
+        if(menu) idle();
+    };
     private final Runnable dim = () -> strip.setAlpha(.62f);
     private final Runnable reset = () -> idle();
-    private final Runnable begin = this::record;
+    private final Runnable begin = () -> {
+        if (tracking && gesture.hold()==BallGesture.Action.START_HOLD) record();
+    };
 
     @Override public InputMethod onCreateInputMethod() {
         return new InputMethod(this) {
@@ -51,10 +57,11 @@ public final class BallService extends AccessibilityService implements VoiceEngi
 
             @Override public void onUpdateSelection(int a,int b,int c,int d,int left,int right) {
                 super.onUpdateSelection(a,b,c,d,left,right);
-                if ((a!=c || b!=d || left>=0) && (tracking || session.valid(token))) {
+                if (BallPolicy.cursorChanged(a,b,c,d) && (tracking || session.valid(token))) {
                     policy.moved();
                     abort();
                     idle();
+                    Toast.makeText(BallService.this,"光标已移动，已取消",Toast.LENGTH_SHORT).show();
                 }
             }
         };
@@ -68,15 +75,19 @@ public final class BallService extends AccessibilityService implements VoiceEngi
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
         layout.gravity=Gravity.TOP | Gravity.LEFT;
-        layout.y=getSharedPreferences("ball",0).getInt("y",height()/3);
-        layout.x=getSharedPreferences("ball",0).getBoolean("right",true)?width():0;
+        layout.width=dp(this,112);
+        restorePosition();
         strip=row(this);
         strip.setElevation(dp(this,6));
         ball=text(this,"",16,MINT,true);
         ball.setGravity(Gravity.CENTER);
-        ball.setContentDescription("轻言，按住说话，上滑取消，轻点菜单，快速拖动移位");
+        ball.setClickable(true);
+        ball.setOnClickListener(v->accessibleClick());
         ball.setOnTouchListener(this::touch);
-        strip.addView(ball,size(dp(this,56),dp(this,56)));
+        strip.addView(ball,size(dp(this,60),dp(this,60)));
+        side=button(this,"更多",this::sideAction);
+        side.setPadding(0,0,0,0);
+        strip.addView(side,size(dp(this,52),dp(this,48)));
         refresh();
         MainActivity.updateBall();
     }
@@ -110,7 +121,8 @@ public final class BallService extends AccessibilityService implements VoiceEngi
     }
 
     private void abort() {
-        tracking=discard=dragging=false;
+        tracking=discard=false;
+        gesture.cancel();
         session.cancel();
         ui.removeCallbacks(begin);
         ui.removeCallbacks(reset);
@@ -133,104 +145,174 @@ public final class BallService extends AccessibilityService implements VoiceEngi
         ball.setBackground(round(this,color,30));
     }
 
+    private void position(int left,int top) {
+        int edge=dp(this,22);
+        android.graphics.Insets gestures=wm.getCurrentWindowMetrics().getWindowInsets()
+                .getInsets(WindowInsets.Type.systemGestures());
+        edge=Math.max(edge,Math.max(gestures.left,gestures.right)+dp(this,4));
+        layout.x=BallPolicy.position(left,width(),layout.width,edge);
+        layout.y=BallPolicy.position(top,height(),dp(this,60),dp(this,40));
+    }
+
+    private void restorePosition() {
+        SharedPreferences prefs=getSharedPreferences("ball",0);
+        int side=prefs.getBoolean("right",true)?width():0;
+        position(prefs.getBoolean("center",false)?(width()-layout.width)/2:side,
+                prefs.getInt("y",height()/3));
+    }
+
+    static void centerBall(Context context) {
+        context.getSharedPreferences("ball",0).edit().putBoolean("center",true).remove("y").apply();
+        BallService service=connected;
+        if(service!=null && service.strip!=null) {
+            service.abort();
+            service.idle();
+            service.restorePosition();
+            if(service.visible) service.wm.updateViewLayout(service.strip,service.layout);
+        }
+        Toast.makeText(context,"已移到屏幕中间偏上，点输入框后可试用",Toast.LENGTH_SHORT).show();
+    }
+
     private void idle() {
         if (strip==null) return;
         ui.removeCallbacks(reset);
         ui.removeCallbacks(dim);
-        while (strip.getChildCount()>1) strip.removeViewAt(1);
         menu=false;
+        ball.setContentDescription("轻言，点一下开始再点一下输入，或按住说话，上滑取消");
+        side.setText("更多");
         paint(Cloud.enabled()?"云":"说",INK);
         ui.postDelayed(dim,3200);
     }
 
-    private void actions() {
-        menu=true;
-        paint("收起",INK);
-        if (recent!=null) strip.addView(button(this,"复制上句",()->{
-            if (recent!=null && safe()) {
+    private void sideAction() {
+        if (tracking || session.valid(token)) {
+            feedback("取消");
+            return;
+        }
+        if (menu) {
+            if (recent!=null) {
+                if (!safe()) { unavailable(); return; }
                 getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("轻言",recent));
                 recent=null;
-            }
-            idle();
-        }));
-        strip.addView(button(this,"关闭",()->{
-            if (ListeningService.active!=null) ListeningService.active.end();
-        }));
+                feedback("已复制");
+            } else if (ListeningService.active!=null) ListeningService.active.end();
+            return;
+        }
+        ui.removeCallbacks(reset);
+        ui.removeCallbacks(dim);
+        menu=true;
+        paint("返回",INK);
+        ball.setContentDescription("返回悬浮输入");
+        side.setText(recent!=null?"复制":"关闭");
         ui.postDelayed(reset,4200);
     }
 
     private void record() {
-        if (!tracking || dragging || !safe()) { abort(); idle(); return; }
+        if (!safe()) { unavailable(); return; }
         token=session.start();
-        if (token<0) return;
+        if (token<0) { feedback("重试"); return; }
         started=SystemClock.elapsedRealtime();
         ListeningService.active.extend();
         ball.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-        paint(Cloud.enabled()?"云端":"聆听",GREEN);
+        side.setText("取消");
+        ball.setContentDescription(gesture.tapping()?"正在录音，轻点完成":"录音中，松开输入");
+        paint("准备",GREEN);
         VoiceEngine.run(getAssets(),session,token,false,this);
+    }
+
+    private void unavailable() {
+        hide();
+        Toast.makeText(this,"输入连接已改变，请重新点选普通输入框",Toast.LENGTH_SHORT).show();
+    }
+
+    private void finishRecording(boolean cancel) {
+        if (!session.recording(token)) return;
+        if (session.finish(token,SystemClock.elapsedRealtime()-started,cancel)) decoding(token);
+        else feedback(cancel?"取消":"太短");
     }
 
     private boolean touch(View view,MotionEvent e) {
         int action=e.getActionMasked();
         if (action==MotionEvent.ACTION_DOWN) {
-            if (session.valid(token)) return true;
             if (menu) { idle(); return true; }
-            if (!safe()) { hide(); return true; }
-            abort();
+            if (session.valid(token) && !gesture.tapping()) return true;
+            if (!safe()) { unavailable(); return true; }
+            ui.removeCallbacks(dim);
+            ui.removeCallbacks(reset);
             tracking=true;
             x=e.getRawX(); y=e.getRawY(); dx=layout.x; dy=layout.y;
-            paint("按住",GREEN);
-            ui.postDelayed(begin,180);
+            if (gesture.down()==BallGesture.Action.ARM) {
+                paint("按下",GREEN);
+                ui.postDelayed(begin,200);
+            } else paint("完成",GREEN);
         } else if (action==MotionEvent.ACTION_CANCEL || action==MotionEvent.ACTION_POINTER_DOWN) {
-            abort(); idle();
+            if (tracking) feedback("取消");
         } else if (tracking && (action==MotionEvent.ACTION_MOVE || action==MotionEvent.ACTION_UP)) {
             int mx=Math.round(e.getRawX()-x), my=Math.round(e.getRawY()-y);
             boolean up=action==MotionEvent.ACTION_UP;
-            if (session.recording(token)) {
-                discard=my < -dp(this,50);
-                if (discard) paint("取消",0xffa13b32);
-                if (up) {
-                    tracking=false;
-                    if (session.finish(token,SystemClock.elapsedRealtime()-started,discard)) decoding(token);
-                    else feedback("取消");
-                }
-            } else if (!session.valid(token)) {
-                if (dragging || Math.hypot(mx,my)>dp(this,10)) {
-                    dragging=true;
+            boolean far=Math.hypot(mx,my)>Math.max(dp(this,14),ViewConfiguration.get(this).getScaledTouchSlop());
+            discard=session.recording(token) && my < -dp(this,50);
+            if (up) {
+                tracking=false;
+                ui.removeCallbacks(begin);
+            }
+            BallGesture.Action next=up?gesture.up(far,discard):gesture.move(far);
+            switch (next) {
+                case DRAG:
+                case DROP:
                     ui.removeCallbacks(begin);
-                    int limit=Math.max(0,width()-dp(this,56));
-                    layout.x=Math.max(0,Math.min(limit,dx+mx));
-                    layout.y=Math.max(0,Math.min(height()-dp(this,100),dy+my));
-                    if (up) {
-                        layout.x=layout.x>limit/2?limit:0;
+                    boolean drop=next==BallGesture.Action.DROP;
+                    int left=dx+mx;
+                    boolean right=left+layout.width/2>width()/2;
+                    if (drop) left=right?width():0;
+                    position(left,dy+my);
+                    if (drop) {
                         getSharedPreferences("ball",0).edit().putInt("y",layout.y)
-                                .putBoolean("right",layout.x>0).apply();
+                                .putBoolean("right",right).putBoolean("center",false).apply();
                         abort(); idle();
                     }
                     wm.updateViewLayout(strip,layout);
-                } else if (up) {
-                    abort(); actions();
-                }
+                    break;
+                case START_TAP: record(); break;
+                case FINISH: finishRecording(false); break;
+                case CANCEL: finishRecording(true); break;
+                default:
+                    if (discard) paint("取消",0xffa13b32);
             }
         }
         return true;
     }
 
+    private void accessibleClick() {
+        if (menu) { idle(); return; }
+        if (gesture.tapping()) { finishRecording(false); return; }
+        if (session.valid(token) || tracking) return;
+        ui.removeCallbacks(dim);
+        ui.removeCallbacks(reset);
+        gesture.down();
+        if (gesture.up(false,false)==BallGesture.Action.START_TAP) record();
+    }
+
     private void feedback(String message) {
         abort();
+        menu=false;
+        side.setText("更多");
+        ball.setContentDescription(message+"，轻点或按住说话");
         paint(message,INK);
         ui.postDelayed(reset,1400);
     }
 
     @Override public void level(long id,int millis,int peak) {
         if (session.recording(id) && !discard)
-            ball.setText((Cloud.enabled()?"云端":"▂" + (peak>3500?"█":peak>500?"▅":"▂") + "▂")+"\n"+millis/1000+"s");
+            ball.setText((gesture.tapping()?(Cloud.enabled()?"点传":"点停"):
+                    Cloud.enabled()?"云端":"▂"+(peak>3500?"█":peak>500?"▅":"▂")+"▂")+"\n"+millis/1000+"s");
     }
 
     @Override public void decoding(long id) {
         if (!session.valid(id)) return;
         if (discard) { feedback("取消"); return; }
         tracking=false;
+        gesture.cancel();
         paint("识别",INK);
     }
 
@@ -250,7 +332,7 @@ public final class BallService extends AccessibilityService implements VoiceEngi
             feedback("✓");
         } catch (RuntimeException rejected) {
             feedback("轻点");
-            Toast.makeText(this,"未能输入，轻点悬浮球可复制上句",Toast.LENGTH_SHORT).show();
+            Toast.makeText(this,"未能输入，点更多可复制上句",Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -262,8 +344,7 @@ public final class BallService extends AccessibilityService implements VoiceEngi
         if (strip==null) return;
         abort();
         idle();
-        layout.x=getSharedPreferences("ball",0).getBoolean("right",true)?width():0;
-        layout.y=Math.min(layout.y,Math.max(0,height()-dp(this,100)));
+        restorePosition();
         if (visible) wm.updateViewLayout(strip,layout);
     }
 

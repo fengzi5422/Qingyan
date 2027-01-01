@@ -27,6 +27,12 @@ final class VoiceBar extends LinearLayout implements VoiceEngine.Listener {
     private final Wave wave;
     private long token, started;
     private boolean discard, blocked, demo;
+    private Runnable afterRecognition;
+
+    void whenSettled(Runnable action) {
+        if (session.valid(token) && !session.recording(token)) afterRecognition=action;
+        else if (!session.valid(token)) action.run();
+    }
 
     VoiceBar(Context c, Host host) {
         super(c);
@@ -65,6 +71,7 @@ final class VoiceBar extends LinearLayout implements VoiceEngine.Listener {
     }
 
     void cancel() {
+        afterRecognition=null;
         session.cancel();
         discard=false;
         reset("");
@@ -136,9 +143,12 @@ final class VoiceBar extends LinearLayout implements VoiceEngine.Listener {
 
     @Override public void result(long id,String text,String error) {
         if (!session.consume(id)) return;
+        Runnable action=afterRecognition;
+        afterRecognition=null;
         if (!error.isEmpty()) reset(error);
         else if (host.insert(text)) reset(demo ? "样本识别完成" : "已输入");
         else reset("输入框已变化，已取消");
+        if(action!=null) action.run();
     }
 
     @Override protected void onDetachedFromWindow() {

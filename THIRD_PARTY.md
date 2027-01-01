@@ -1,5 +1,7 @@
 # 第三方来源与许可
 
+Android 离线拼音表由 [jieba](https://github.com/fxsjy/jieba) 的词频、[pypinyin](https://github.com/mozillazg/python-pinyin) 读音和自编常用短语生成。授权和来源见 android/app/src/main/assets/PINYIN-NOTICE.txt，随 APK 提供。
+
 内置 [CED-Tiny](https://huggingface.co/mispeech/ced-tiny) 用于本地笑声识别，采用 [sherpa-onnx 发布的 INT8 版](https://github.com/k2-fsa/sherpa-onnx/releases/tag/audio-tagging-models)。随包附带 Apache-2.0 许可，见 docs/CED-NOTICE.txt。
 
 另行下载的 [Qwen3-ASR-0.6B](https://huggingface.co/Qwen/Qwen3-ASR-0.6B) 由 Qwen 团队发布，采用 Apache-2.0。使用 [Wasser1462 的转换工具](https://github.com/Wasser1462/Qwen3-ASR-onnx)对应的 sherpa-onnx INT8 归档。轻言重新组织模型文件并签名，包内 NOTICE.txt 随附原许可全文，仓库见 docs/QWEN-NOTICE.txt。

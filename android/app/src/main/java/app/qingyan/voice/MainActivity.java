@@ -97,13 +97,14 @@ public final class MainActivity extends Activity implements VoiceBar.Host {
             add(text(this,"悬浮球  ·  保留原键盘",17,TEXT,true),16);
             access=step("2","无障碍输入服务",this::disclose);
             start=step("3","本次悬浮输入",this::toggle);
-            add(text(this,"点输入框后按住「说」，上滑取消。轻点可复制上句或关闭，快速拖动可换边。息屏或闲置 30 分钟自动结束。",13,MUTED,false),10);
+            add(text(this,"先点击文字输入框，找到带「更多」的轻言悬浮球。点「说」开始，再点结束输入。也可按住说话，松开输入。上滑或点取消可丢弃，快速拖动换边。「更多」可复制上句或关闭。息屏或闲置 30 分钟自动结束。",13,MUTED,false),10);
+            add(button(this,"侧边点不到？把悬浮球移到中间",()->BallService.centerBall(this)),8);
         } else add(text(this,"悬浮输入需要 Android 13 及以上，当前可使用语音键盘。",13,MUTED,false),10);
         add(text(this,"语音键盘  ·  另一种方式",17,TEXT,true),16);
         enable=step("A","启用轻言语音",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
         choose=step("B","切换到轻言",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
-        add(text(this,"输入框底部会出现语音条。上滑取消录音，点「换键盘」可返回原输入法。",13,MUTED,false),14);
-        TextView credit=text(this,"默认离线 · sherpa-onnx / SenseVoiceSmall\n启用硅基流动后，松开会发送录音。内置样本始终在本机识别。",12,MUTED,false);
+        add(text(this,"按住说话，松开输入。点下方「拼音」切换全键或九键，选中错字后选词替换。点「语音」返回，点「换键盘」切换输入法。",13,MUTED,false),14);
+        TextView credit=text(this,"默认离线 · sherpa-onnx / SenseVoiceSmall\n启用硅基流动后，松开或点停会发送录音。内置样本始终在本机识别。",12,MUTED,false);
         add(credit,16);
     }
 
@@ -214,8 +215,11 @@ public final class MainActivity extends Activity implements VoiceBar.Host {
     }
 
     @Override public boolean insert(String text) {
-        result.setText(text);
-        result.setSelection(text.length());
+        int a=result.getSelectionStart(), b=result.getSelectionEnd();
+        if(a<0 || b<0) a=b=result.length();
+        int start=Math.min(a,b);
+        result.getText().replace(start,Math.max(a,b),text);
+        result.setSelection(start+text.length());
         return true;
     }
 }

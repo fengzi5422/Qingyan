@@ -1,5 +1,12 @@
 # 项目进度
 
+## 2027-01-02 · 第十六阶段 · Android 0.7.1
+
+- 听写结束直接提交。内置拼音键盘支持九键、26 键、选区替换、简拼和错拼候选，共 52,339 条读音与字词组合。候选只在拼写时出现。未完成的拼音在同一应用内短暂保留。
+- 悬浮球轻点启停、按住说话、上滑取消与拖动换边分开处理。增加回中和按下反馈，采集与预热分离。模拟器发现 Android 16 底部返回操作覆盖部分按键，预留导航区后复测通过。
+- 65 项 Python 测试、三组 Java 测试、Ruff 与差异检查通过。Android 16 模拟器验证覆盖升级、保留 Gboard 的跨应用样本回填、局部纠错和静音保护。详见 [Android 验收](docs/ANDROID_TEST.md)。
+- 正式 APK 为 versionCode 8，沿用原证书。Windows 与签名模型清单仍为 0.7.0。仅发布 Android 正式包及其校验清单。
+
 ## 2026-12-31 · 第十五阶段 · GitHub 0.7.0 正式发布
 
 - [v0.7.0](https://github.com/fengzi5422/Qingyan/releases/tag/v0.7.0) 指向 `32ac478`，已列为最新正式版。[标签检查](https://github.com/fengzi5422/Qingyan/actions/runs/52911325215) 和 [主分支检查](https://github.com/fengzi5422/Qingyan/actions/runs/52952005936) 通过。发布复核时，65 项 Python 测试、两组 Java 测试、Ruff 和 Git 差异检查通过。

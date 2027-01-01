@@ -1,14 +1,11 @@
-# 轻言 0.7.0 · 三种识别模式与轻声优化
+# 轻言 0.7.1 · Android 悬浮输入与拼音纠错
 
-[下载 Windows EXE](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/Qingyan-0.7.0-windows-x64.exe)　·　[下载 Android APK](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/Qingyan-0.7.0-android.apk)
+[下载新版 Android APK](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.1/Qingyan-0.7.1-android.apk)　·　[Windows 版 0.7.0](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/Qingyan-0.7.0-windows-x64.exe)
 
-**首次使用只需下载对应平台的一个安装包。** Windows 退出旧版后打开新版。Android 可直接覆盖安装。已安装 0.6.0 增强包的用户无需重新下载模型。
+直接覆盖安装，保留原设置和已下载的模型。默认在本机离线识别。
 
-- **极速模式** 默认本机离线，内置 SenseVoice。Windows 按住 F8 说话，Android 可用语音键盘或 Android 13+ 悬浮球。常说中文或粤语，可在 Windows 主面板或 Android 模型中心指定语言。
-- **高精度模式** 适合方言和带笑听写。在「模型中心」检查更新、下载并选择 Qwen3-ASR 0.6B INT8，也可[下载增强包](https://github.com/fengzi5422/Qingyan/releases/download/v0.7.0/qwen3-asr-06b-int8.qymodel)后导入。约 941 MiB，请预留 2.2 GB 存储和 2.1 GiB 空闲内存。
-- **云端轻量模式** 需要在「模型中心」填写自己的硅基流动 API Key 并同意启用。首次推荐 TeleSpeechASR，保留原有用户的选择。松开后上传录音，可能产生费用。切回本地会清除密钥。
-- 录音在本机自动增益、抑制稳定底噪并过滤明显的纯笑声。实测 4 段纯笑声拦截 3 段，68 段含台词语音均未被过滤。整句重复笑声可能被过滤，真实耳语和部分方言仍需复核。详见[本地回归报告](https://github.com/fengzi5422/Qingyan/blob/v0.7.0/docs/ASR-07.md)。
+- **日常听写**　按住说话，松手后直接输入。无需确认或选词。
+- **悬浮球**　Android 13 及以上可保留原输入法。开启本次悬浮输入，点进普通输入框，按住「说」球或轻点开始、再点结束。新增按下反馈和取消按钮，首次录音无需等模型加载。侧边点不到时，在轻言首页将球移回中间。
+- **局部修改**　选中错字后重说，或用原键盘替换。使用轻言语音键盘时，点下方「拼音」，可在九键和 26 键间切换，拼到一半也能接着打。内置离线词库，支持简拼、补全和拼写纠错。未提交的拼音在同一应用内短暂保留，不写入磁盘。
 
-Android 沿用原发布签名。Windows EXE 无代码签名，可用本页 SHA256SUMS.txt 核对下载。Android 16 x86_64 模拟器已由 0.6.0 覆盖升级。受宿主机内存限制，升级后的试写和模式切换未完成验收。ARM64 真机和新版云端付费请求未复测。
-
-[使用说明](https://github.com/fengzi5422/Qingyan/blob/v0.7.0/README.md)　·　[第三方许可](https://github.com/fengzi5422/Qingyan/blob/v0.7.0/THIRD_PARTY.md)
+仅更新 Android。语音键盘要求 Android 8 及以上。支持 arm64-v8a 和 x86_64。已在 Android 16 模拟器验证覆盖安装、局部替换和保留 Gboard 的跨应用样本回填。不同厂商真机和特殊编辑器的兼容性仍需验证。请从此页下载 APK，模型中心继续沿用上一版增强包。
