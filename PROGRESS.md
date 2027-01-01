@@ -1,5 +1,11 @@
 # 项目进度
 
+## 2027-01-02 · 第十七阶段 · Android 0.7.1 发布
+
+- [v0.7.1](https://github.com/fengzi5422/Qingyan/releases/tag/v0.7.1) 指向 `d2389de`，已发布为最新正式版。[主分支](https://github.com/fengzi5422/Qingyan/actions/runs/53176361253) 和 [标签](https://github.com/fengzi5422/Qingyan/actions/runs/53176361586) 自动检查均通过。
+- 草稿和公开阶段核对两个附件的名称、大小、SHA-256。未登录下载均返回 HTTP 206，抽查内容与本地匹配。APK 为 309,414,344 字节，SHA-256 为 `7e37173eb2335db49d92fdce5ae3af1587dc92647d58c30138ed3b36fbbd667b`。
+- 本版可直接从 GitHub 下载覆盖安装。Windows 和签名模型清单沿用 0.7.0。仅模拟器验证通过，待补验 ARM64 真机侧边触控与实际人声。
+
 ## 2027-01-02 · 第十六阶段 · Android 0.7.1
 
 - 听写结束直接提交。内置拼音键盘支持九键、26 键、选区替换、简拼和错拼候选，共 52,339 条读音与字词组合。候选只在拼写时出现。未完成的拼音在同一应用内短暂保留。

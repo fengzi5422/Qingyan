@@ -1,6 +1,6 @@
 # 交接
 
-Android 0.7.1 已构建并通过 [模拟器验收](docs/ANDROID_TEST.md)。本次只发布 APK 和对应的校验清单，见 [发布手册](docs/RELEASE.md)。保留 0.7.0 双端清单和原 Qwen 包。下阶段优先复测 ARM64 实机录音和不同厂商的侧边手势。
+[Android 0.7.1](https://github.com/fengzi5422/Qingyan/releases/tag/v0.7.1) 已发布，标签指向 `d2389de`。已通过 [模拟器验收](docs/ANDROID_TEST.md)，完成 APK 与校验清单的匿名下载抽查，见 [发布记录](PROGRESS.md)。保留 0.7.0 双端清单和原 Qwen 包。下阶段优先复测 ARM64 实机录音和不同厂商的侧边手势。
 
 上次工作为 [云端和本地四模型评测](docs/ASR-CLOUD.md)。两款本地以中断后完整轮次为准，云端断点续测跳过已经提交的请求。项目缓存仍在时，可用报告末尾的汇总命令直接复核，不必再调用收费 API。后续需重点补测真实耳语、自然苦笑与 Android 真机网络延迟。
 
@@ -14,7 +14,7 @@ Windows 和增强模型已在 [GitHub Releases](https://github.com/fengzi5422/Qi
 
 ### 发布交接
 
-增强包最低应用版本为 0.6.0。五个附件已核对，v0.7.0 发布标签指向 `32ac478`，不要移动该标签。后续按 [发布手册](docs/RELEASE.md) 构建。优先在 ARM64 真机补验大模型内存、切换、方言和真实耳语。云端测试请使用获准的专用账号及非敏感语料。
+当前 Android 补丁通过 GitHub 手动覆盖安装。增强包最低应用版本为 0.6.0。上次联合发布的五个附件已核对，v0.7.0 发布标签指向 `32ac478`，不要移动该标签。后续按 [发布手册](docs/RELEASE.md) 构建。优先在 ARM64 真机补验大模型内存、切换、方言和真实耳语。云端测试请使用获准的专用账号及非敏感语料。
 
 构建和导出详见 [docs/RELEASE.md](docs/RELEASE.md)。本机 D 盘已有 Python 3.12、项目 .venv、JDK 21、SDK 36、Gradle 8.13 及模型。Android 源码在 android/app，两个平台的构建工具在 tools。后续覆盖安装必须复用本机 `.signing` 中的密钥与密码文件，建议加密离线备份，绝不能加入源码或共享压缩包。导出 ZIP 不含私钥。
 
